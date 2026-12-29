@@ -45,6 +45,12 @@ FEATURES = (
     "Building footprint",
     "City tower",
     "Clinic",
+    "Burnt vehicle",
+    "Impact crater",
+    "Utility pole",
+    "Hazard sign",
+    "Viaduct pier",
+    "Charred tree",
 )
 
 
@@ -229,6 +235,60 @@ def generate(seed: int = DEFAULT_SEED):
             feature[py, px] = kind
             if kind != 9:
                 walls[py, px] = True
+    # Add damage after vegetation so old seeds retain their original layout.
+    # A separate stream keeps the destruction independent of patrol randomness.
+    damage = np.random.default_rng(seed + 1_000_000)
+    burn = noise(damage, 36)
+    burned = (feature == 1) & ((burn > -0.22) | (np.hypot(x - 256, y - 256) < 64))
+    feature[burned & (damage.random(x.shape) < 0.86)] = 20
+
+    def clear_site(px, py, rx, ry):
+        area = np.s_[py - ry : py + ry + 1, px - rx : px + rx + 1]
+        return area if not (feature[area].any() or walls[area].any()) else None
+
+    for px, py in [(235, 277), (292, 240), (177, 236), (307, 272), (213, 280)]:
+        area = clear_site(px, py, 5, 3)
+        if area:
+            walls[area] = True
+            feature[area] = 12
+            feature[py, px] = 15
+            elevation[area] = elevation[py, px]
+
+    for px, py in [
+        (249, 279),
+        (221, 250),
+        (293, 271),
+        (147, 244),
+        (311, 206),
+        (242, 297),
+    ]:
+        radius = 5
+        if clear_site(px, py, radius, radius):
+            r = np.hypot(x - px, y - py)
+            pit = r <= radius
+            feature[pit] = 16
+            walls[pit] = True
+            elevation[pit] = np.maximum(
+                1, elevation[py, px] + 3 - 14 * (1 - r[pit] / radius)
+            )
+
+    for px, py, kind in [
+        (224, 264, 17),
+        (220, 244, 17),
+        (212, 228, 17),
+        (242, 280, 18),
+        (228, 243, 20),
+        (281, 278, 20),
+        (298, 264, 17),
+        (302, 239, 17),
+        (209, 217, 19),
+        (218, 215, 19),
+        (227, 213, 19),
+        (236, 211, 19),
+    ]:
+        if not water[py, px] and not ocean[py, px] and feature[py, px] in (0, 1, 2, 20):
+            walls[py, px] = True
+            feature[py, px] = kind
     tiles = np.stack(
         (biome, np.clip(elevation, 0, 255), temperature, moisture, feature, walls),
         axis=-1,

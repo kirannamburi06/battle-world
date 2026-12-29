@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Maximize,
+  Minimize,
   RotateCw,
   Pause,
   Play,
@@ -101,6 +103,7 @@ function Session({
 }) {
   const [atlas, setAtlas] = useState<Atlas>();
   const [problem, fail] = useState("");
+  const [cinema, setCinema] = useState(false);
   const [expanded, expand] = useState(false);
   const [follow, track] = useState(false);
   const [draft, setDraft] = useState(String(seed));
@@ -248,7 +251,11 @@ function Session({
       const delta = keys[e.key.toLowerCase()];
       if (delta)
         shift(offset, (delta[0] * 0.55) / zoom, (delta[1] * 0.55) / zoom);
-      if (e.key === "Escape") expand(false);
+      if (e.key.toLowerCase() === "h" && !e.repeat) setCinema((v) => !v);
+      if (e.key === "Escape") {
+        expand(false);
+        setCinema(false);
+      }
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
@@ -330,7 +337,7 @@ function Session({
       <main>
         <section>
           <div
-            className="map"
+            className={cinema ? "map cinema" : "map"}
             onPointerDown={(e) => {
               press.current =
                 (e.target as Element).tagName === "CANVAS"
@@ -473,6 +480,15 @@ function Session({
               {!online ? "OFFLINE" : frame?.running ? "▶ LIVE" : "Ⅱ PAUSED"} ·
               TICK {tick}
             </div>
+            <button
+              className="cinemaBtn"
+              title={
+                cinema ? "Exit cinematic view (Esc)" : "Cinematic view (H)"
+              }
+              onClick={() => setCinema(!cinema)}
+            >
+              {cinema ? <Minimize /> : <Maximize />}
+            </button>
             <div className="zoom">
               <button
                 title="Zoom in"

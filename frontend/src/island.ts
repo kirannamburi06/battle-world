@@ -1,3 +1,4 @@
+import { ruin } from "./ruins";
 import * as T from "three";
 import { toScene, type Position, type Grid } from "./coordinates";
 export type Site = Position & { name: string };
@@ -10,8 +11,8 @@ export type Meta = {
   sites: Site[];
 };
 const palette = [
-  0x286587, 0xe5c384, 0x9bb458, 0x618748, 0xe1ad61, 0x588878, 0x837f79,
-  0xdde9f0, 0x29b6bd, 0x369fbc, 0xbc6341, 0x654748, 0x9b8b73, 0xa6b938,
+  0x29474c, 0xb79766, 0x947346, 0x796443, 0xc58a51, 0x595c42, 0x776658,
+  0xc6c4bd, 0x337b74, 0x3a6965, 0x945435, 0x493e3b, 0x78695d, 0x867637,
 ];
 export class Atlas {
   readonly image: string;
@@ -45,7 +46,9 @@ export class Atlas {
   }
   color(k: number) {
     const f = this.bytes[k + 4];
-    return f === 6 ? 0xe2bd87 : f === 7 ? 0xa96837 : palette[this.bytes[k]];
+    if (f === 16) return 0x3c2a24;
+    if (f === 12) return 0x67564a;
+    return f === 6 ? 0x544e4a : f === 7 ? 0x674436 : palette[this.bytes[k]];
   }
   index(x: number, y: number) {
     return 6 * (y * this.meta.world.width + x);
@@ -127,7 +130,17 @@ export function buildIsland(atlas: Atlas, scene: T.Scene) {
             biome = atlas.bytes[k];
           const { x: u, z: v } = toScene({ x, y }, world),
             h = atlas.elevation(x, y);
-          tint.setHex(atlas.color(k)).multiplyScalar(0.92 + random() * 0.15);
+          const scorch =
+            Math.sin(x * 0.33 + y * 0.13) +
+            Math.sin(y * 0.5) +
+            Math.cos(x * 0.28 - y * 0.42);
+          tint
+            .setHex(atlas.color(k))
+            .multiplyScalar(
+              0.91 + random() * 0.16 + (biome === 8 ? 0.055 : 0.089) * scorch,
+            );
+          if (!feature && [2, 3, 12].includes(biome) && scorch < -1.45)
+            tint.lerp(new T.Color(0x3d332c), 0.54);
           for (let i = 0; i < 4; i++) {
             const a = i >= 2 ? 1 : 0,
               b = i === 1 || i === 2 ? 1 : 0;
@@ -149,7 +162,7 @@ export function buildIsland(atlas: Atlas, scene: T.Scene) {
             6 * n,
           );
           n++;
-          if (feature === 12 || feature === 6) continue;
+          if (feature === 12 || feature === 19) continue;
           function prop(
             shape: T.BufferGeometry,
             dx: number,
@@ -170,53 +183,122 @@ export function buildIsland(atlas: Atlas, scene: T.Scene) {
             batch.get(shape)!.push({ matrix: marker.matrix.clone(), color });
           }
           const wood = 0x72402a;
-          if (!feature) {
-            if ((biome === 8 || biome === 9) && random() < 0.105)
-              prop(box, 0, 0.012, 0, 0.084, 0.003, 0.016, 0x89e8dc);
-            if ((biome === 2 || biome === 3) && random() < 0.068) {
-              prop(cone, 0, 0.035, 0, 0.034, 0.1, 0.025, 0x688637, 0.25);
-              prop(cone, 0.027, 0.028, 0, 0.031, 0.08, 0.022, 0xb7bd54, -0.44);
-            }
-          } else if (feature === 13 || feature === 14) {
-            const floors = feature === 14 ? 2 : 3 + Math.floor(random() * 5);
-            const high = floors * 0.28;
-            prop(
-              box,
-              0,
-              high * 0.5,
-              0,
-              0.7,
-              high,
-              0.66,
-              feature === 14 ? 0xece6d9 : 0x888483,
+          if ([4, 5, 8, 13, 14, 15, 17, 18, 20].includes(feature)) {
+            ruin(feature, prop, box, stone, random);
+            continue;
+          }
+          if (feature === 16) {
+            const boundary = [-1, 1, -512, 512].some(
+              (d) => atlas.bytes[k + d * 6 + 4] !== 16,
             );
-            prop(box, 0, high, 0, 0.74, 0.075, 0.7, 0x48484c);
-            for (let j = 0; j < floors; j++)
-              for (const side of [-1, 1]) {
+            if (boundary) {
+              const s = 0.075 + random() * 0.14;
+              prop(
+                stone,
+                0,
+                0.028,
+                0,
+                s,
+                s * 0.84,
+                s,
+                random() < 0.56 ? 0x664736 : 0x8d7560,
+                random() * 2,
+                random() * 3,
+              );
+            }
+            continue;
+          }
+          if (feature === 6) {
+            const along = [202, 256, 310].includes(y);
+            if (!along && [168, 178, 188, 198].includes(x) && y % 5 < 3)
+              prop(box, 0, 0.009, 0, 0.025, 0.006, 0.11, 0xcc9443);
+            if (along && x % 6 < 4)
+              prop(box, 0, 0.009, 0, 0.119, 0.006, 0.035, 0xe3a046);
+            if (random() < 0.2)
+              prop(
+                box,
+                0,
+                0.011,
+                0,
+                0.013,
+                0.005,
+                0.154,
+                0x201d1c,
+                0,
+                random() * 3,
+              );
+            if (random() < 0.075)
+              prop(stone, 0, 0.012, 0, 0.083, 0.052, 0.07, 0x857362);
+            continue;
+          }
+          if (!feature) {
+            if (biome === 8 || biome === 9) {
+              if (
+                [-1, 1, -512, 512].some(
+                  (d) => atlas.bytes[k + d * 6] !== biome,
+                ) &&
+                random() < 0.76
+              ) {
+                const s = 0.08 + random() ** 2 * 0.36;
                 prop(
-                  box,
+                  stone,
                   0,
-                  j * 0.28 + 0.15,
-                  side * 0.332,
-                  0.59,
-                  0.13,
-                  0.018,
-                  0x334559,
-                );
-                prop(
-                  box,
-                  side * 0.352,
-                  j * 0.28 + 0.15,
+                  0.043,
                   0,
-                  0.018,
-                  0.13,
-                  0.55,
-                  0x34495b,
+                  s,
+                  s * 0.79,
+                  s,
+                  random() < 0.5 ? 0x695951 : 0x938370,
+                  0.3,
+                  random(),
                 );
               }
-            if (feature === 14) {
-              prop(box, 0, high + 0.052, 0, 0.4, 0.04, 0.12, 0xce3631);
-              prop(box, 0, high + 0.052, 0, 0.12, 0.04, 0.4, 0xce3631);
+            }
+            if ([2, 3, 4, 10, 12].includes(biome) && random() < 0.054) {
+              const size = 0.04 + random() * 0.11;
+              prop(
+                stone,
+                0,
+                0.009,
+                0,
+                size,
+                size * 0.57,
+                size * 0.8,
+                random() < 0.5 ? 0x493c36 : 0x867364,
+                0,
+                random(),
+              );
+            }
+            if ([2, 3, 4, 10, 12].includes(biome) && random() < 0.025) {
+              for (let t = 0; t < 3; t++)
+                prop(
+                  box,
+                  t * 0.051,
+                  0.007,
+                  0.03 * (t % 2),
+                  0.079,
+                  0.006,
+                  0.013,
+                  0x392922,
+                  0,
+                  ((t % 2) - 0.5) * 1.22,
+                );
+            }
+            if ((biome === 8 || biome === 9) && random() < 0.105)
+              prop(box, 0, 0.012, 0, 0.084, 0.003, 0.016, 0x89bbb0);
+            if ((biome === 2 || biome === 3) && random() < 0.09) {
+              for (let i = -1; i < 2; i++)
+                prop(
+                  cone,
+                  i * 0.038,
+                  0.055,
+                  0,
+                  0.047,
+                  0.1 + random() * 0.09,
+                  0.035,
+                  i === 0 ? 0xebae4c : 0xbe883d,
+                  -i * 0.35,
+                );
             }
           } else if (feature === 1) {
             const size = 0.52 + random() * 0.91;
@@ -233,7 +315,7 @@ export function buildIsland(atlas: Atlas, scene: T.Scene) {
                 w,
                 biome === 7 && i === 2
                   ? 0xe9f7f9
-                  : [0x214631, 0x356438, 0x53833e][i],
+                  : [0x27302a, 0x404731, 0x565c3a][i],
                 0,
                 random(),
               );
@@ -267,6 +349,10 @@ export function buildIsland(atlas: Atlas, scene: T.Scene) {
                 i * 1.57,
               );
           } else if (feature === 7) {
+            if (y === 258 && x % 4 === 0)
+              prop(box, 0, -0.09, 0.07, 0.066, 0.46, 0.069, wood, 0.1);
+            if (y === 258 && x % 6 === 0)
+              prop(box, 0, 0.026, 0.14, 0.1, 0.049, 0.34, wood, 0.06, 0.19);
             prop(
               box,
               0,
@@ -275,10 +361,13 @@ export function buildIsland(atlas: Atlas, scene: T.Scene) {
               0.116,
               0.05,
               0.126,
-              random() > 0.5 ? 0x99562f : 0xad7145,
+              random() > 0.5 ? 0x633c29 : 0x895037,
             );
             for (const side of [-1, 1])
-              if (atlas.bytes[atlas.index(x, y + side) + 4] !== 7) {
+              if (
+                atlas.bytes[atlas.index(x, y + side) + 4] !== 7 &&
+                (x + side * 3) % 10 < 7
+              ) {
                 prop(box, 0, 0.16, side * 0.04, 0.13, 0.028, 0.033, wood);
                 if (x % 3 === 0)
                   prop(box, 0, 0.07, side * 0.04, 0.044, 0.29, 0.045, wood);
@@ -311,67 +400,6 @@ export function buildIsland(atlas: Atlas, scene: T.Scene) {
             const light = new T.PointLight(0xff832f, 2, 1.65);
             light.position.set(u, h + 0.36, v);
             scene.add(light);
-          } else {
-            const tower = feature === 5,
-              ruin = feature === 8;
-            const top = tower ? 1.56 : 0.56;
-            for (const side of [-1, 1])
-              for (const end of [-1, 1])
-                prop(
-                  box,
-                  side * 0.32,
-                  top / 2,
-                  end * 0.32,
-                  0.06,
-                  top + 0.09,
-                  0.06,
-                  wood,
-                );
-            prop(
-              box,
-              0,
-              tower ? 1.14 : 0.21,
-              0,
-              0.69,
-              tower ? 0.25 : 0.53,
-              0.66,
-              ruin ? 0x817265 : 0xe3b779,
-            );
-            if (!tower) {
-              prop(box, -0.16, 0.17, 0.338, 0.17, 0.39, 0.033, wood);
-              prop(box, 0.14, 0.29, 0.34, 0.2, 0.17, 0.035, 0x314752);
-              prop(box, 0.14, 0.29, 0.362, 0.023, 0.18, 0.026, wood);
-              prop(box, 0.21, 0.6, -0.12, 0.115, 0.5, 0.11, 0x72554a);
-            }
-            if (ruin) {
-              prop(box, 0, 0.57, -0.32, 0.71, 0.39, 0.1, 0xa28b75);
-              continue;
-            }
-            for (const side of [-1, 1]) {
-              prop(
-                box,
-                side * 0.21,
-                top + 0.085,
-                0,
-                0.51,
-                0.06,
-                0.9,
-                0xba4929,
-                -side * 0.53,
-              );
-              for (let j = -2; j <= 2; j++)
-                prop(
-                  box,
-                  side * 0.21,
-                  top + 0.118,
-                  j * 0.209,
-                  0.51,
-                  0.025,
-                  0.019,
-                  0x873428,
-                  -side * 0.53,
-                );
-            }
           }
         }
       const geometry = new T.BufferGeometry();

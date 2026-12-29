@@ -1,3 +1,4 @@
+import { skyline } from "./skyline";
 import * as T from "three";
 import { toScene, toGrid, type Grid, type Position } from "./coordinates";
 import { Atlas, buildIsland } from "./island";
@@ -18,7 +19,7 @@ export function mountWorld(
   scene.background = sky;
   const fog = new T.FogExp2(0xb8d8f5, 0.043);
   scene.fog = fog;
-  const ambient = new T.HemisphereLight(0xfff6e5, 0x9082a1, 1.65);
+  const ambient = new T.HemisphereLight(0xffeacd, 0x827597, 1.65);
   const sun = new T.DirectionalLight(0xffe1a8, 2.35);
   sun.castShadow = true;
   Object.assign(sun.shadow.camera, {
@@ -34,19 +35,20 @@ export function mountWorld(
   sun.shadow.camera.updateProjectionMatrix();
   scene.add(sun, sun.target, ambient);
   const { land, flames, box, rock } = buildIsland(atlas, scene);
+  const drift = skyline(scene, atlas);
   const height = (x: number, z: number) => atlas.ground(x, z);
   let phase = 0;
   function daylight(minutes: number) {
     phase = ((minutes % 1440) / 720) * Math.PI - Math.PI / 2;
     const light = T.MathUtils.clamp(Math.sin(phase) * 2 + 0.14, 0, 1);
-    sky.setHex(0x182541).lerp(new T.Color(0xbedef4), light);
+    sky.setHex(0x182541).lerp(new T.Color(0xe6bea4), light);
     if (light > 0 && light < 1)
       sky.lerp(new T.Color(0xffad70), Math.sin(light * Math.PI) * 0.56);
     fog.color.copy(sky);
     ambient.color.setHex(0x7594eb).lerp(new T.Color(0xfff6e5), light);
-    ambient.intensity = 1.03 + light * 0.53;
-    sun.intensity = 0.49 + light * 2.07;
-    sun.color.setHex(0x91b9ff).lerp(new T.Color(0xffdfa1), light);
+    ambient.intensity = 1.03 + light * 0.21;
+    sun.intensity = 0.49 + light * 3.35;
+    sun.color.setHex(0x91b9ff).lerp(new T.Color(0xffdb9c), light);
   }
   const agents = colors.map((color, i) => {
     const body = new T.Group();
@@ -80,6 +82,11 @@ export function mountWorld(
     ][i];
     part(0, 1.2, 0, 0.86, 0.96, 0.57, color);
     part(0, 1.25, -0.39, 0.8, 0.78, 0.4, "#51382a");
+    part(0, 1.22, -0.59, 0.68, 0.44, 0.14, "#895738");
+    for (const sign of [-1, 1]) {
+      part(sign * 0.298, 1.29, 0.294, 0.085, 0.77, 0.04, "#432f23");
+      part(sign * 0.22, 0.122, 0.05, 0.364, 0.24, 0.59, "#201f1e");
+    }
     part(0, 1.99, 0, 0.86, 0.9, 0.82, skin, rock);
     part(
       0,
@@ -107,7 +114,7 @@ export function mountWorld(
     ring.position.y = 0.12;
     body.add(ring);
     scene.add(body);
-    body.scale.setScalar(0.205);
+    body.scale.setScalar(0.222);
     body.visible = false;
     return { body, ring, legs };
   });
@@ -145,29 +152,35 @@ export function mountWorld(
   function draw(now: number) {
     frame = requestAnimationFrame(draw);
     if (now - last < 31) return;
+    if (running) drift(Math.min(100, now - last));
     last = now;
     const cx = pan[0],
       cz = pan[1];
     const ground = height(cx, cz);
-    const range = 7.4 / zoom;
+    const range = 7.85 / zoom;
     const xEye = cx + Math.sin(angle) * range,
       zEye = cz + Math.cos(angle) * range;
     camera.position.set(
       xEye,
-      Math.max(ground + 4.85 / zoom, height(xEye, zEye) + 1.2),
+      Math.max(ground + 3.49 / zoom, height(xEye, zEye) + 1.2),
       zEye,
     );
-    camera.lookAt(cx, ground + 0.53 / zoom, cz);
+    camera.lookAt(cx, ground + 0.655 / zoom, cz);
     camera.aspect = host.clientWidth / host.clientHeight;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     sun.target.position.set(cx, 0, cz);
     sun.position.set(
       cx - Math.cos(phase) * 19,
-      10 + Math.max(0, Math.sin(phase)) * 16,
-      cz + 10,
+      6 + Math.max(0, Math.sin(phase)) * 15,
+      cz - 9,
     );
-    fog.density = 0.036 * Math.min(1, zoom);
+    fog.density = 0.031 * Math.min(1, zoom);
+    const glare =
+      Math.max(0, Math.cos(angle)) *
+      Math.max(0, Math.cos(phase)) *
+      Math.max(0, Math.min(1, Math.sin(phase) * 4));
+    host.style.setProperty("--glare", glare.toFixed(2));
     const cutoff = 32 / Math.min(1, zoom);
     for (const patch of land) {
       const center = patch.geometry.boundingSphere!.center;
@@ -182,10 +195,14 @@ export function mountWorld(
       const stride = running ? Math.sin(progress * Math.PI * 2 + i) * 0.35 : 0;
       body.visible = true;
       body.position.set(x, height(x, z) + Math.abs(stride) * 0.03, z);
-      body.rotation.y = angle + Math.sign(target.x - from[i].x) * 0.48;
+      const deltaX = target.x - from[i].x,
+        deltaZ = target.z - from[i].z;
+      if (deltaX || deltaZ) body.rotation.y = Math.atan2(deltaX, deltaZ);
+      else if (!body.userData.placed) body.rotation.y = i % 2 ? 2.45 : -2.35;
+      body.userData.placed = true;
       legs[0].rotation.x = stride;
       legs[1].rotation.x = -stride;
-      ring.visible = i === selected;
+      ring.visible = i === selected && !host.closest(".cinema");
       pos.copy(body.position);
       pos.y += 0.57;
       pos.project(camera);

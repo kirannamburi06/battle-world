@@ -72,3 +72,12 @@ def test_map_api_and_manual_route():
             assert state["minutes"] == 841 and state["tick"] == 1
             ws.send_text("reset")
             assert ws.receive_json() == first
+
+
+def test_wasteland_obstacles_and_bridge():
+    land = generate(731)
+    for x, y, kind in [(235, 277, 15), (249, 279, 16), (224, 264, 17), (242, 280, 18)]:
+        assert land.tiles[y, x, 4] == kind
+        assert not land.walkable(Position(x, y))
+    assert np.all(land.tiles[256, 245:262, 4] == 7)
+    assert all(land.walkable(Position(x, 256)) for x in range(245, 262))

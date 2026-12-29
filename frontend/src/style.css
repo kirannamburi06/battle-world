@@ -560,3 +560,60 @@ footer {
     font-size: 8px;
   }
 }
+
+.cinemaBtn {
+  position: absolute;
+  left: 235px;
+  bottom: 14px;
+  width: 43px;
+  height: 43px;
+  background: #161918ed;
+  z-index: 4;
+}
+.map.cinema {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  aspect-ratio: auto;
+  border: none;
+  border-radius: 0;
+  z-index: 100;
+  background: #0c1115;
+}
+body:has(.cinema) {
+  overflow: hidden;
+}
+.cinema :is(.marker, .mini, .live, .location, .zoom) {
+  visibility: hidden;
+}
+.cinema .cinemaBtn {
+  left: auto;
+  right: 12px;
+  top: 12px;
+  opacity: 0.1;
+}
+.cinema .cinemaBtn:hover,
+.cinema .cinemaBtn:focus-visible {
+  opacity: 1;
+}
+@media (max-width: 750px) {
+  .cinemaBtn {
+    left: 170px;
+    bottom: 5px;
+    width: 30px;
+    height: 30px;
+  }
+}
+
+.land:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--glare, 0);
+  background:
+    radial-gradient(ellipse 59% 59% at 4% -14%, #ffde99cf, transparent 85%),
+    linear-gradient(180deg, #fbd1b852, transparent 20%);
+  mix-blend-mode: screen;
+}

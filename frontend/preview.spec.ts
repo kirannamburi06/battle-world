@@ -52,6 +52,13 @@ test("live preview controls", async ({ page }) => {
   }
   await page.setViewportSize({ width: 1280, height: 850 });
   await page.getByTitle("Pause", { exact: true }).click();
+  await page.getByTitle("Cinematic view (H)").click();
+  await expect(page.locator(".map")).toHaveClass(/cinema/);
+  await page.mouse.move(500, 500);
+  await page.waitForTimeout(550);
+  await page.screenshot({ path: "test-results/pinefall.png" });
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".marker").first()).toBeVisible();
   await page.getByText("World map", { exact: true }).click();
   await page.getByRole("button", { name: "Old Meridian", exact: true }).click();
   await expect(page.locator(".location")).toContainText("OLD MERIDIAN");
