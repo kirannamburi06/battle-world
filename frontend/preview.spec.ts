@@ -1,0 +1,42 @@
+import { test, expect } from "@playwright/test";
+test.use({
+  channel: "msedge",
+  launchOptions: { args: ["--enable-unsafe-swiftshader"] },
+});
+test("live preview controls", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("http://127.0.0.1:8000");
+  await expect(page.locator(".marker")).toHaveCount(6);
+  await expect(page.locator("canvas")).toBeVisible();
+  await page.getByTitle("Pause", { exact: true }).click();
+  await expect(page.locator(".live")).toContainText("PAUSED");
+  const tick = Number(
+    (await page.locator(".live").innerText()).split(" ").pop(),
+  );
+  await page.getByTitle("Advance one tick and pause").click();
+  await expect(page.locator(".live")).toContainText("TICK " + (tick + 1));
+  await page.getByTitle("Locate Nova").click();
+  await expect(page.locator(".selected")).toContainText("Nova");
+  await page.getByText("4×").click();
+  await expect(page.locator(".active")).toHaveText("4×");
+  await page.getByTitle("Zoom in").click();
+  await expect(page.locator(".layer")).toHaveAttribute("data-zoom", "1.5");
+  await page.getByTitle("Orbit right").click();
+  await expect(page.locator(".layer")).toHaveAttribute("data-angle", "0.22");
+  await page.getByTitle("Fit map").click();
+  await page.getByTitle("Restart preview").click();
+  await expect(page.locator(".live")).toContainText("LIVE");
+  await expect(page.locator(".live")).toHaveText(/TICK [1-9]/);
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 850 });
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+      .toBe(width);
+    await page.screenshot({
+      path: "test-results/" + width + ".png",
+      fullPage: true,
+    });
+  }
+  expect(errors).toEqual([]);
+});
