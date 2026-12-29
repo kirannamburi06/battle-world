@@ -11,6 +11,14 @@ test("live preview controls", async ({ page }) => {
   await expect(page.locator("canvas")).toBeVisible();
   await page.getByTitle("Pause", { exact: true }).click();
   await expect(page.locator(".live")).toContainText("PAUSED");
+  await expect(page.locator(".coordinates")).toContainText("512 × 512");
+  const canvas = page.locator("canvas");
+  const bounds = (await canvas.boundingBox())!;
+  await canvas.click({
+    position: { x: bounds.width * 0.5, y: bounds.height * 0.74 },
+  });
+  await expect(page.locator("output")).toHaveText(/^X 256 · Y [0-9]+$/);
+  const pinned = await page.locator("output").innerText();
   const tick = Number(
     (await page.locator(".live").innerText()).split(" ").pop(),
   );
@@ -24,6 +32,9 @@ test("live preview controls", async ({ page }) => {
   await expect(page.locator(".layer")).toHaveAttribute("data-zoom", "1.5");
   await page.getByTitle("Orbit right").click();
   await expect(page.locator(".layer")).toHaveAttribute("data-angle", "0.22");
+  await expect(page.locator("output")).toHaveText(pinned);
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
+  await expect(page.locator("output")).toContainText("Click the ground");
   await page.getByTitle("Fit map").click();
   await page.getByTitle("Restart preview").click();
   await expect(page.locator(".live")).toContainText("LIVE");
@@ -39,4 +50,20 @@ test("live preview controls", async ({ page }) => {
     });
   }
   expect(errors).toEqual([]);
+});
+
+import { toScene, toGrid } from "./src/coordinates";
+test("grid and ground coordinates round trip", () => {
+  const grid = { width: 512, height: 512 };
+  for (const p of [
+    { x: 0, y: 0 },
+    { x: 511, y: 511 },
+    { x: 256, y: 256 },
+    { x: 12, y: 348 },
+  ]) {
+    const { x, z } = toScene(p, grid);
+    expect(toGrid(x, z, grid)).toEqual(p);
+  }
+  expect(toGrid(32, 0, grid)).toBeNull();
+  expect(toGrid(0, -33, grid)).toBeNull();
 });

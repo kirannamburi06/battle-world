@@ -1,6 +1,6 @@
 import * as T from "three";
 
-type Position = { x: number; y: number };
+import { toScene, toGrid, type Grid, type Position } from "./coordinates";
 const river = (z: number) =>
   2 + Math.sin(z * 0.29) * (z < 0 ? 4 : 1) - Math.max(z, 0) * 0.55;
 const road = (x: number) => 1.5 + Math.sin((x - 2) * 0.22) * 1.7;
@@ -398,8 +398,22 @@ export function mountWorld(host: HTMLDivElement, colors: string[]) {
     speed = 1,
     start = 0,
     frame = 0;
-  let targets: Position[] = [],
-    from: Position[] = [];
+  let targets: ReturnType<typeof toScene>[] = [],
+    from: ReturnType<typeof toScene>[] = [];
+  const ray = new T.Raycaster();
+  const pin = new T.Mesh(
+    new T.RingGeometry(0.38, 0.51, 24),
+    new T.MeshBasicMaterial({
+      color: 0xffdc69,
+      side: T.DoubleSide,
+      depthTest: false,
+      transparent: true,
+    }),
+  );
+  pin.rotation.x = -Math.PI / 2;
+  pin.visible = false;
+  pin.renderOrder = 5;
+  scene.add(pin);
   const observer = new ResizeObserver(() =>
     renderer.setSize(host.clientWidth, host.clientHeight, false),
   );
@@ -427,7 +441,7 @@ export function mountWorld(host: HTMLDivElement, colors: string[]) {
     targets.forEach((target, i) => {
       const { body, legs, ring } = agents[i];
       const x = from[i].x + (target.x - from[i].x) * progress,
-        z = from[i].y + (target.y - from[i].y) * progress;
+        z = from[i].z + (target.z - from[i].z) * progress;
       const stride = running ? Math.sin(progress * Math.PI * 2 + i) * 0.35 : 0;
       body.visible = true;
       body.position.set(x, height(x, z) + Math.abs(stride) * 0.15, z);
@@ -449,7 +463,34 @@ export function mountWorld(host: HTMLDivElement, colors: string[]) {
   }
   frame = requestAnimationFrame(draw);
   return {
+    clearPin() {
+      pin.visible = false;
+    },
+    inspect(
+      clientX: number,
+      clientY: number,
+      grid: Grid,
+    ): Position | "outside" {
+      const rect = host.getBoundingClientRect();
+      ray.setFromCamera(
+        new T.Vector2(
+          (2 * (clientX - rect.left)) / rect.width - 1,
+          1 - (2 * (clientY - rect.top)) / rect.height,
+        ),
+        camera,
+      );
+      const hit = ray.intersectObject(land, false)[0];
+      pin.visible = false;
+      if (!hit) return "outside";
+      const p = toGrid(hit.point.x, hit.point.z, grid);
+      if (!p) return "outside";
+      const center = toScene(p, grid);
+      pin.position.set(center.x, hit.point.y + 0.04, center.z);
+      pin.visible = true;
+      return p;
+    },
     update(data: {
+      world: Grid;
       agents: Position[];
       running: boolean;
       speed: number;
@@ -457,13 +498,10 @@ export function mountWorld(host: HTMLDivElement, colors: string[]) {
     }) {
       speed = data.speed;
       running = data.running;
-      const next = data.agents.map((a) => ({
-        x: (a.x - 240) * 0.1,
-        y: (a.y - 165) * 0.136,
-      }));
+      const next = data.agents.map((a) => toScene(a, data.world));
       from = agents.map(({ body }, i) =>
         body.visible && data.tick && running
-          ? { x: body.position.x, y: body.position.z }
+          ? { x: body.position.x, z: body.position.z }
           : next[i],
       );
       targets = next;

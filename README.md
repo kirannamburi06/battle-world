@@ -55,3 +55,21 @@ Select a name label or survivor card. Zoom in to drag the map. Use the curved ar
 one tick and pauses. Refreshing or reconnecting starts a fresh preview.
 The terrain is decorative. Collision rules, autonomous decisions and persistent
 history are future work.
+
+
+## Phase 1.1 · World coordinates
+
+The grid has 512 columns and 512 rows. Position (0, 0) is northwest.
+Moving east adds to x and moving south adds to y, even when the camera turns.
+The last valid position is (511, 511). One step equals one grid unit.
+
+- `src/battle_world/world.py` checks positions and moves.
+- `preview.py` uses those rules for scripted patrols. The API sends the
+  dimensions and positions over the WebSocket.
+- `frontend/src/coordinates.ts` maps the grid onto the Three.js ground plane.
+  One grid unit spans 0.125 scene units. The vertical axis is visual elevation.
+
+Click or tap the ground to mark a location. The marker stays at the same
+world position as the view rotates. Picking uses the ground or water surface
+beneath scenery. Decorative scenery can extend beyond the valid grid.
+The grid defines coordinates only. Tile data and chunks come in phase 1.2.

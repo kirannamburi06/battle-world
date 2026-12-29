@@ -347,3 +347,34 @@ footer {
     padding: 1px 3px;
   }
 }
+
+.coordinates,
+.coordinates span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.coordinates {
+  padding: 11px 15px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  flex-wrap: wrap;
+}
+.coordinates span {
+  color: var(--gold);
+  margin-right: auto;
+}
+.coordinates button {
+  padding: 5px 10px;
+}
+.coordinates output {
+  color: #d6dfdd;
+}
+@media (max-width: 600px) {
+  .coordinates {
+    font-size: 10px;
+    padding: 8px;
+    gap: 6px;
+  }
+}

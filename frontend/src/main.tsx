@@ -24,7 +24,14 @@ import { mountWorld } from "./terrain";
 import "./style.css";
 
 type Agent = { name: string; x: number; y: number; task: string };
-type Frame = { agents: Agent[]; tick: number; speed: number; running: boolean };
+import type { Grid, Position } from "./coordinates";
+type Frame = {
+  world: Grid;
+  agents: Agent[];
+  tick: number;
+  speed: number;
+  running: boolean;
+};
 const colors = [
   "#ffc358",
   "#6fe2c5",
@@ -81,6 +88,8 @@ function App() {
   const [selected, pick] = useState(0),
     [zoom, scale] = useState(1),
     [offset, move] = useState([0, 0]);
+  const [pin, setPin] = useState<Position | "outside" | null>(null);
+  const press = useRef<number[]>([]);
   const [angle, turn] = useState(0);
   const world = useRef<ReturnType<typeof mountWorld> | null>(null);
   useEffect(
@@ -100,13 +109,14 @@ function App() {
       socket.current = ws;
       ws.onmessage = (e) => {
         const f: Frame = JSON.parse(e.data);
+        if (!f.world) return;
         game.update(f);
         setFrame(f);
         connect(true);
         if (f.tick === 0) record(["Six survivors entered Pinefall Valley"]);
         else if (f.tick % 6 === 0) {
           const a = f.agents[Math.floor(f.tick / 6) % 6];
-          const message = a.name + " reached sector " + a.x + ", " + a.y;
+          const message = a.name + " reached " + a.x + ", " + a.y;
           record((old) =>
             old[0] === message ? old : [message, ...old].slice(0, 3),
           );
@@ -176,6 +186,8 @@ function App() {
             title="Restart preview"
             onClick={() => {
               send("reset");
+              setPin(null);
+              world.current?.clearPin();
               resize(1);
               pick(0);
               turn(0);
@@ -199,10 +211,29 @@ function App() {
           <div
             className="map"
             onPointerDown={(e) => {
+              press.current =
+                (e.target as Element).tagName === "CANVAS"
+                  ? [e.clientX, e.clientY]
+                  : [];
               if (zoom > 1 && !(e.target as Element).closest("button")) {
                 e.currentTarget.setPointerCapture(e.pointerId);
                 drag.current = [e.clientX - offset[0], e.clientY - offset[1]];
               }
+            }}
+            onPointerUp={(e) => {
+              if (
+                press.current.length &&
+                Math.hypot(
+                  e.clientX - press.current[0],
+                  e.clientY - press.current[1],
+                ) < 5 &&
+                frame
+              ) {
+                setPin(
+                  world.current!.inspect(e.clientX, e.clientY, frame.world),
+                );
+              }
+              press.current = [];
             }}
             onPointerMove={(e) => {
               if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
@@ -221,7 +252,7 @@ function App() {
             }}
             style={{
               touchAction: zoom > 1 ? "none" : "pan-y",
-              cursor: zoom > 1 ? "grab" : "default",
+              cursor: zoom > 1 ? "grab" : "crosshair",
             }}
           >
             <div className="layer" data-zoom={zoom} data-angle={angle}>
@@ -279,6 +310,30 @@ function App() {
               </button>
             </div>
           </div>
+          {frame && (
+            <div className="coordinates">
+              <span>
+                <MapPin size={16} /> {frame.world.width} × {frame.world.height}
+              </span>
+              <output>
+                {!pin
+                  ? "Click the ground to inspect coordinates"
+                  : pin === "outside"
+                    ? "Outside the world"
+                    : `X ${pin.x} · Y ${pin.y}`}
+              </output>
+              {pin && (
+                <button
+                  onClick={() => {
+                    setPin(null);
+                    world.current?.clearPin();
+                  }}
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          )}
           <div className="feed">
             <h2>
               <Radio /> WORLD EVENTS
