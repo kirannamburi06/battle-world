@@ -3,27 +3,43 @@
 import asyncio
 from pathlib import Path
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Response, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 
+from .landscape import DEFAULT_SEED, generate
 from .preview import Preview
 
 app = FastAPI(title="Battle World")
 
 
+@app.get("/api/map/{seed}")
+def terrain(seed: int):
+    if not 0 <= seed <= 999999:
+        return Response(status_code=400)
+    return Response(
+        generate(seed).tiles.tobytes(), media_type="application/octet-stream"
+    )
+
+
 @app.websocket("/ws")
-async def stream(socket: WebSocket):
+async def stream(socket: WebSocket, seed: int = DEFAULT_SEED):
     await socket.accept()
-    world = Preview()
+    if not 0 <= seed <= 999999:
+        await socket.close(code=1008)
+        return
+    world = await asyncio.to_thread(Preview, seed)
     try:
         while True:
-            await socket.send_json(world.snapshot())
+            await socket.send_json(world.snapshot() | world.metadata())
             try:
                 timeout = 1 / world.speed if world.running else None
                 action = await asyncio.wait_for(socket.receive_text(), timeout)
-                world.command(action)
+                if action.startswith("goto:"):
+                    await asyncio.to_thread(world.command, action)
+                else:
+                    world.command(action)
             except TimeoutError:
-                world.tick += 1
+                world.advance()
     except WebSocketDisconnect:
         return
 

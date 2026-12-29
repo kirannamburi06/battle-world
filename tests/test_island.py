@@ -2,8 +2,13 @@
 
 import numpy as np
 import pytest
+from fastapi.testclient import TestClient
 
+from battle_world.api import app
 from battle_world.landscape import BIOMES, CHUNK, SIZE, generate
+from battle_world.navigation import route
+from battle_world.preview import Preview
+from battle_world.world import Position
 
 
 def test_grid_chunks_climate_and_seed():
@@ -19,3 +24,51 @@ def test_grid_chunks_climate_and_seed():
     assert generate(731) is first
     assert first.tiles.tobytes() == generate.__wrapped__(731).tiles.tobytes()
     assert first.tiles.tobytes() != generate(456).tiles.tobytes()
+
+
+def test_astar_crosses_bridge():
+    island = generate()
+    a, b = Position(235, 256), Position(272, 256)
+    path = route(island, a, b)
+    assert len(path) == 37
+    assert path[-1] == b
+    assert all(island.walkable(p) for p in path)
+    assert any(island.tiles[p.y, p.x, 4] == 7 for p in path)
+    assert route(island, a, Position(253, 260)) is None
+    assert route(island, a, Position(-1, 0)) is None
+    assert route(island, a, b, [b]) is None
+    assert len(route(island, a, b, [Position(240, 256)])) > 37
+
+
+@pytest.mark.parametrize("seed", [0, 731, 999999])
+def test_patrol_collisions(seed):
+    sim = Preview(seed)
+    for _ in range(160):
+        old = sim.positions.copy()
+        sim.advance()
+        assert len(set(sim.positions)) == 6
+        for a, b in zip(old, sim.positions, strict=True):
+            assert sim.land.walkable(b)
+            assert abs(a.x - b.x) + abs(a.y - b.y) <= 1
+
+
+def test_map_api_and_manual_route():
+    with TestClient(app) as client:
+        assert client.get("/api/map/731").content == generate().tiles.tobytes()
+        assert client.get("/api/map/1000000").status_code == 400
+        with client.websocket_connect("/ws?seed=731") as ws:
+            first = ws.receive_json()
+            assert first["seed"] == 731
+            ws.send_text("toggle")
+            assert not ws.receive_json()["running"]
+            ws.send_text("goto:0,0,0")
+            assert "No walkable" in ws.receive_json()["notice"]
+            ws.send_text("goto:0,245,256")
+            assert "1 step" in ws.receive_json()["notice"]
+            ws.send_text("step")
+            assert ws.receive_json()["agents"][0]["x"] == 245
+            ws.send_text("clock")
+            state = ws.receive_json()
+            assert state["minutes"] == 841 and state["tick"] == 1
+            ws.send_text("reset")
+            assert ws.receive_json() == first
