@@ -1,0 +1,32 @@
+# Battle World changelog
+
+[Roadmap](ROADMAP.md) · [Setup and controls](README.md)
+
+Record implemented changes under **Unreleased**, newest first. On release,
+move those notes into a dated version heading and start a fresh Unreleased section.
+The dates below are implementation dates from Git history.
+
+## Unreleased
+
+### 2026-12-29
+
+- **Changed · Wasteland overhaul.** Pinefall and its surroundings now show burned
+  trees, shattered roads, damaged buildings, smoke and collapsed infrastructure.
+  Wrecks and craters block movement. The bridge remains usable. Press H for
+  cinematic view and Esc to return. [c83000f](https://github.com/kirannamburi06/battle-world/commit/c83000f)
+- **Added · Island viewer.** Explore generated terrain in 3D, select a seed,
+  navigate via the world map, inspect tiles, follow survivors and preview the
+  day/night cycle. [e7ca9a9](https://github.com/kirannamburi06/battle-world/commit/e7ca9a9)
+- **Added · Navigation.** Scripted patrols and manual movement commands now use
+  four-way A*. Survivors check for occupied tiles and can reroute when blocked.
+  [688df35](https://github.com/kirannamburi06/battle-world/commit/688df35)
+- **Added · World generation.** Seeded elevation, climate, biomes, rivers, roads,
+  buildings and vegetation populate a 512 × 512 island divided into 256
+  chunks of 32 × 32 tiles. [59aa262](https://github.com/kirannamburi06/battle-world/commit/59aa262)
+- **Added · Coordinates.** The simulation validates positions and boundaries.
+  Clicking terrain reports the corresponding world coordinates, even after the
+  camera rotates. [58deb89](https://github.com/kirannamburi06/battle-world/commit/58deb89)
+- **Added · First playable preview.** Six scripted survivors, a local Python
+  server, live WebSocket updates, a React and Three.js dashboard, playback
+  controls, a Windows launcher and automated tests.
+  [50e8812](https://github.com/kirannamburi06/battle-world/commit/50e8812)

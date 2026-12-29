@@ -3,6 +3,8 @@
 A local simulation for studying how six autonomous agents cooperate and compete
 for survival in a wasteland.
 
+[Project roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
+
 ## Development
 
 Install uv and run these commands from the project root using PowerShell.
