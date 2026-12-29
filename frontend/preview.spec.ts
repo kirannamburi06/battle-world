@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+test.setTimeout(90000);
 test.use({
   channel: "msedge",
   launchOptions: { args: ["--enable-unsafe-swiftshader"] },
@@ -7,8 +8,8 @@ test("live preview controls", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("http://127.0.0.1:8000");
-  await expect(page.locator(".marker")).toHaveCount(6);
-  await expect(page.locator("canvas")).toBeVisible();
+  await expect(page.locator(".marker")).toHaveCount(6, { timeout: 15000 });
+  await expect(page.locator(".land canvas")).toBeVisible();
   await page.getByTitle("Pause", { exact: true }).click();
   await expect(page.locator(".live")).toContainText("PAUSED");
   await expect(page.locator(".coordinates")).toContainText("512 × 512");
@@ -49,6 +50,43 @@ test("live preview controls", async ({ page }) => {
       fullPage: true,
     });
   }
+  await page.setViewportSize({ width: 1280, height: 850 });
+  await page.getByTitle("Pause", { exact: true }).click();
+  await page.getByText("World map", { exact: true }).click();
+  await page.getByRole("button", { name: "Old Meridian", exact: true }).click();
+  await expect(page.locator(".location")).toContainText("OLD MERIDIAN");
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: "test-results/city.png" });
+  await page.getByTitle("Fit map").click();
+  await page.waitForTimeout(400);
+  const area = (await canvas.boundingBox())!;
+  await canvas.click({
+    position: { x: area.width * 0.34, y: area.height * 0.65 },
+  });
+  await expect(page.getByRole("button", { name: "Send Atlas" })).toBeEnabled();
+  await page.getByRole("button", { name: "Send Atlas" }).click();
+  await expect(page.locator(".notice")).toContainText("steps");
+  await page.getByTitle("Advance lighting by six hours").click();
+  await expect(page.locator(".clock")).toContainText("14:");
+  await page.getByTitle("Advance lighting by six hours").click();
+  await expect(page.locator(".clock")).toContainText("20:");
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: "test-results/night.png" });
+  await page.getByText("World map", { exact: true }).click();
+  await page.locator(".big .chart").click();
+  await expect(page.locator(".big")).toHaveCount(0);
+  await page.getByText("Follow Atlas", { exact: true }).click();
+  await expect(page.getByText("Following Atlas")).toBeVisible();
+  await page.keyboard.press("w");
+  await expect(page.getByText("Follow Atlas", { exact: true })).toBeVisible();
+  const original = await page.locator(".chart img").getAttribute("src");
+  await page.getByLabel("Seed").fill("42");
+  await page.getByText("Generate", { exact: true }).click();
+  await expect(page.locator(".location")).toContainText("42");
+  await expect(page.locator(".marker")).toHaveCount(6, { timeout: 15000 });
+  expect(await page.locator(".chart img").getAttribute("src")).not.toBe(
+    original,
+  );
   expect(errors).toEqual([]);
 });
 

@@ -12,6 +12,7 @@ import {
   Users,
   Radio,
   Sun,
+  Moon,
   MapPin,
   ChevronRight,
   Activity,
@@ -25,7 +26,11 @@ import "./style.css";
 
 type Agent = { name: string; x: number; y: number; task: string };
 import type { Grid, Position } from "./coordinates";
-type Frame = {
+import { Atlas, type Meta } from "./island";
+import { toScene } from "./coordinates";
+type Frame = Meta & {
+  minutes: number;
+  notice: string;
   world: Grid;
   agents: Agent[];
   tick: number;
@@ -82,7 +87,23 @@ function Sprite({ index: i }: { index: number }) {
     </svg>
   );
 }
+
 function App() {
+  const [seed, setSeed] = useState(731);
+  return <Session key={seed} seed={seed} regenerate={setSeed} />;
+}
+function Session({
+  seed,
+  regenerate,
+}: {
+  seed: number;
+  regenerate: (s: number) => void;
+}) {
+  const [atlas, setAtlas] = useState<Atlas>();
+  const [problem, fail] = useState("");
+  const [expanded, expand] = useState(false);
+  const [follow, track] = useState(false);
+  const [draft, setDraft] = useState(String(seed));
   const [frame, setFrame] = useState<Frame>(),
     [online, connect] = useState(false);
   const [selected, pick] = useState(0),
@@ -94,26 +115,53 @@ function App() {
   const world = useRef<ReturnType<typeof mountWorld> | null>(null);
   useEffect(
     () => world.current?.view(selected, zoom, offset, angle),
-    [selected, zoom, offset, angle],
+    [selected, zoom, offset, angle, atlas],
   );
   const [log, record] = useState<string[]>([]);
   const socket = useRef<WebSocket | null>(null),
     host = useRef<HTMLDivElement>(null),
     drag = useRef<number[]>([]);
   useEffect(() => {
-    const game = (world.current = mountWorld(host.current!, colors));
+    const abort = new AbortController();
     let done = false,
       timer = 0;
+    let bytes: Uint8Array;
+    let game: ReturnType<typeof mountWorld> | undefined;
+    async function init() {
+      try {
+        const res = await fetch("/api/map/" + seed, { signal: abort.signal });
+        if (!res.ok) throw new Error("World generation failed");
+        bytes = new Uint8Array(await res.arrayBuffer());
+        if (!done) open();
+      } catch {
+        if (!done) fail("Could not load terrain. Refresh to retry.");
+      }
+    }
     function open() {
-      const ws = new WebSocket("ws://" + location.host + "/ws");
+      const ws = new WebSocket(
+        (location.protocol === "https:" ? "wss://" : "ws://") +
+          location.host +
+          "/ws?seed=" +
+          seed,
+      );
       socket.current = ws;
       ws.onmessage = (e) => {
+        if (done) return;
         const f: Frame = JSON.parse(e.data);
-        if (!f.world) return;
+        if (!game) {
+          const data = new Atlas(bytes, f);
+          game = world.current = mountWorld(host.current!, colors, data);
+          setAtlas(data);
+        }
         game.update(f);
         setFrame(f);
         connect(true);
-        if (f.tick === 0) record(["Six survivors entered Pinefall Valley"]);
+        if (f.notice)
+          record((old) =>
+            old[0] === f.notice ? old : [f.notice, ...old].slice(0, 3),
+          );
+        else if (f.tick === 0)
+          record(["Six survivors entered Pinefall · Seed " + seed]);
         else if (f.tick % 6 === 0) {
           const a = f.agents[Math.floor(f.tick / 6) % 6];
           const message = a.name + " reached " + a.x + ", " + a.y;
@@ -127,31 +175,93 @@ function App() {
         if (!done) timer = window.setTimeout(open, 1800);
       };
     }
-    open();
+    init();
     return () => {
       done = true;
+      abort.abort();
       clearTimeout(timer);
       socket.current?.close();
-      game.destroy();
+      game?.destroy();
     };
-  }, []);
+  }, [seed]);
   function send(cmd: string) {
-    if (online) socket.current?.send(cmd);
+    if (socket.current?.readyState === WebSocket.OPEN) socket.current.send(cmd);
   }
   function resize(z: number) {
-    scale(Math.min(3, Math.max(1, z)));
-    move([0, 0]);
+    scale(Math.min(3, Math.max(0.25, z)));
   }
   const tick = frame?.tick ?? 0,
-    minutes = 480 + tick;
+    minutes = frame?.minutes ?? 480;
   const time = [Math.floor(minutes / 60) % 24, minutes % 60]
     .map((v) => String(v).padStart(2, "0"))
     .join(":");
+  const focused = frame?.agents[selected];
+  const nearest = atlas?.meta.sites.find(
+    (p) =>
+      Math.hypot(p.x - 256 - offset[0] * 8, p.y - 256 - offset[1] * 8) < 38,
+  );
+  const tile = atlas && pin && pin !== "outside" ? atlas.tile(pin) : null;
+  const focus = (p: Position) => {
+    if (!atlas) return;
+    const q = toScene(p, atlas.meta.world);
+    move([q.x, q.z]);
+  };
   function select(i: number) {
     pick(i);
+    track(true);
+    if (frame) focus(frame.agents[i]);
+    resize(1.5);
+  }
+  function home() {
+    track(false);
     resize(1);
     turn(0);
+    move([0, 0]);
+    expand(false);
   }
+  function shift(origin: number[], dx: number, dy: number) {
+    const clamp = (n: number) => Math.max(-31.9, Math.min(31.8, n));
+    track(false);
+    move([
+      clamp(origin[0] + dx * Math.cos(angle) + dy * Math.sin(angle)),
+      clamp(origin[1] - dx * Math.sin(angle) + dy * Math.cos(angle)),
+    ]);
+  }
+  useEffect(() => {
+    if (follow && focused) focus(focused);
+  }, [follow, focused, atlas]);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey
+      )
+        return;
+      const keys: Record<string, number[]> = {
+        w: [0, -1],
+        a: [-1, 0],
+        s: [0, 1],
+        d: [1, 0],
+      };
+      const delta = keys[e.key.toLowerCase()];
+      if (delta)
+        shift(offset, (delta[0] * 0.55) / zoom, (delta[1] * 0.55) / zoom);
+      if (e.key === "Escape") expand(false);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [offset, angle, zoom]);
+  useEffect(() => {
+    const el = host.current!;
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      resize(zoom + (e.deltaY > 0 ? -0.25 : 0.25));
+    };
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => el.removeEventListener("wheel", wheel);
+  }, [zoom]);
   return (
     <>
       <header>
@@ -164,8 +274,12 @@ function App() {
           {online ? "CONNECTED" : "CONNECTING"}
         </div>
         <div className="clock">
-          <Sun size={19} /> DAY{" "}
-          {String(Math.floor(minutes / 1440) + 1).padStart(2, "0")}{" "}
+          {minutes % 1440 >= 360 && minutes % 1440 < 1080 ? (
+            <Sun size={19} />
+          ) : (
+            <Moon size={19} />
+          )}{" "}
+          DAY {String(Math.floor(minutes / 1440) + 1).padStart(2, "0")}{" "}
           <b>{time}</b>
         </div>
         <fieldset disabled={!online}>
@@ -186,6 +300,7 @@ function App() {
             title="Restart preview"
             onClick={() => {
               send("reset");
+              home();
               setPin(null);
               world.current?.clearPin();
               resize(1);
@@ -204,6 +319,12 @@ function App() {
               {s}×
             </button>
           ))}
+          <button
+            title="Advance lighting by six hours"
+            onClick={() => send("clock")}
+          >
+            +6h
+          </button>
         </fieldset>
       </header>
       <main>
@@ -215,9 +336,9 @@ function App() {
                 (e.target as Element).tagName === "CANVAS"
                   ? [e.clientX, e.clientY]
                   : [];
-              if (zoom > 1 && !(e.target as Element).closest("button")) {
+              if (press.current.length) {
                 e.currentTarget.setPointerCapture(e.pointerId);
-                drag.current = [e.clientX - offset[0], e.clientY - offset[1]];
+                drag.current = offset;
               }
             }}
             onPointerUp={(e) => {
@@ -237,21 +358,15 @@ function App() {
             }}
             onPointerMove={(e) => {
               if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-              const limit = (v: number, n: number) =>
-                Math.min(n, Math.max(-n, v));
-              move([
-                limit(
-                  e.clientX - drag.current[0],
-                  (e.currentTarget.clientWidth * (zoom - 1)) / 2,
-                ),
-                limit(
-                  e.clientY - drag.current[1],
-                  (e.currentTarget.clientHeight * (zoom - 1)) / 2,
-                ),
-              ]);
+              if (!press.current.length) return;
+              const factor = 8 / e.currentTarget.clientHeight / zoom;
+              const dx = press.current[0] - e.clientX,
+                dy = press.current[1] - e.clientY;
+              if (Math.hypot(dx, dy) > 4)
+                shift(drag.current, dx * factor, dy * factor * 1.45);
             }}
             style={{
-              touchAction: zoom > 1 ? "none" : "pan-y",
+              touchAction: "none",
               cursor: zoom > 1 ? "grab" : "crosshair",
             }}
           >
@@ -271,8 +386,88 @@ function App() {
                 </button>
               ))}
             </div>
+            {!atlas && (
+              <div className="loading">{problem || "Generating island…"}</div>
+            )}
+            {atlas && (
+              <div className={"mini " + (expanded ? "big" : "")}>
+                <button
+                  className="chart"
+                  title="Navigate world"
+                  onClick={(e) => {
+                    const r = e.currentTarget.getBoundingClientRect();
+                    track(false);
+                    focus({
+                      x: Math.min(
+                        511,
+                        Math.floor((512 * (e.clientX - r.left)) / r.width),
+                      ),
+                      y: Math.min(
+                        511,
+                        Math.floor((512 * (e.clientY - r.top)) / r.height),
+                      ),
+                    });
+                    expand(false);
+                  }}
+                >
+                  <img alt="World minimap" src={atlas.image} />
+                  {atlas.meta.sites.map((s) => (
+                    <span
+                      key={s.name}
+                      className="site"
+                      style={{ left: s.x / 5.12 + "%", top: s.y / 5.12 + "%" }}
+                    >
+                      ◆{expanded && s.name}
+                    </span>
+                  ))}
+                  {frame?.agents.map((a, i) => (
+                    <span
+                      key={a.name}
+                      className="dot"
+                      style={{
+                        left: a.x / 5.12 + "%",
+                        top: a.y / 5.12 + "%",
+                        background: colors[i],
+                      }}
+                    />
+                  ))}
+                  <span
+                    className="viewport"
+                    style={{
+                      left: (256 + offset[0] * 8) / 5.12 + "%",
+                      top: (256 + offset[1] * 8) / 5.12 + "%",
+                      width: 21 / zoom + "%",
+                      height: 16 / zoom + "%",
+                      transform:
+                        "translate(-50%,-50%) rotate(" + -angle + "rad)",
+                    }}
+                  />
+                </button>
+                {expanded && (
+                  <div className="places">
+                    {atlas.meta.sites.map((s) => (
+                      <button
+                        key={s.name}
+                        onClick={() => {
+                          track(false);
+                          focus(s);
+                          expand(false);
+                          resize(1);
+                        }}
+                      >
+                        {s.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <button className="enlarge" onClick={() => expand(!expanded)}>
+                  {expanded ? "Close map" : "World map"}
+                </button>
+              </div>
+            )}
             <div className="location">
-              <MapPin size={16} /> PINEFALL VALLEY
+              <MapPin size={16} /> {nearest?.name.toUpperCase() ?? "WILDERNESS"}{" "}
+              · {seed}
             </div>
             <div className="live">
               {!online ? "OFFLINE" : frame?.running ? "▶ LIVE" : "Ⅱ PAUSED"} ·
@@ -288,7 +483,7 @@ function App() {
               </button>
               <button
                 title="Zoom out"
-                disabled={zoom <= 1}
+                disabled={zoom <= 0.25}
                 onClick={() => resize(zoom - 0.5)}
               >
                 <Minus />
@@ -299,13 +494,7 @@ function App() {
               <button title="Orbit right" onClick={() => turn(angle + 0.22)}>
                 <RotateCw />
               </button>
-              <button
-                title="Fit map"
-                onClick={() => {
-                  resize(1);
-                  turn(0);
-                }}
-              >
+              <button title="Fit map" onClick={home}>
                 <Scan />
               </button>
             </div>
@@ -332,6 +521,68 @@ function App() {
                   Clear
                 </button>
               )}
+            </div>
+          )}
+          {tile && (
+            <div className="inspect">
+              <b>
+                {tile.biome} · {tile.feature}
+              </b>
+              <span>Elevation {tile.elevation}</span>
+              <span>{tile.heat}°C</span>
+              <span>Moisture {tile.wet}%</span>
+              <button
+                disabled={!online || tile.blocked}
+                onClick={() => {
+                  if (pin && pin !== "outside")
+                    send("goto:" + selected + "," + pin.x + "," + pin.y);
+                }}
+              >
+                {tile.blocked ? "Blocked" : "Send " + focused?.name}
+              </button>
+            </div>
+          )}
+          <div className="tools">
+            <button
+              className={follow ? "active" : ""}
+              disabled={!focused}
+              onClick={() => track(!follow)}
+            >
+              {follow ? "Following " : "Follow "}
+              {focused?.name}
+            </button>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (Number(draft) === seed) {
+                  home();
+                  send("reset");
+                  world.current?.clearPin();
+                  setPin(null);
+                  pick(0);
+                } else regenerate(Number(draft));
+              }}
+            >
+              <label>
+                Seed{" "}
+                <input
+                  type="number"
+                  min="0"
+                  max="999999"
+                  required
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                />
+              </label>
+              <button>Generate</button>
+            </form>
+          </div>
+          {frame?.notice && (
+            <div className="notice">
+              {frame.notice}
+              {!frame.running && frame.notice.includes("steps")
+                ? " · Press play to move"
+                : ""}
             </div>
           )}
           <div className="feed">
@@ -375,7 +626,7 @@ function App() {
               )}
             </button>
           ))}
-          <footer>PREVIEW · SCRIPTED PATROLS</footer>
+          <footer>A* ROUTING · SCRIPTED PATROLS</footer>
         </aside>
       </main>
     </>

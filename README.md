@@ -48,28 +48,59 @@ inside frontend in another terminal. Open the URL Vite prints. Its proxy
 forwards /ws to Python. To test the built dashboard with Edge, run
 `npm.cmd test` inside frontend with the server running on port 8000.
 
-Each tab has its own temporary preview. A tick advances the clock by a minute.
-The server sends six scripted positions over /ws. React moves the markers and
-shows the last three events. Three.js draws Pinefall Valley with WebGL 2.
-Select a name label or survivor card. Zoom in to drag the map. Use the curved arrows to orbit and Fit map to restore the original camera. Step advances
-one tick and pauses. Refreshing or reconnecting starts a fresh preview.
-The terrain is decorative. Collision rules, autonomous decisions and persistent
-history are future work.
+## Phase 1 — Explore the island
 
+Each browser tab runs an independent preview. Refreshing starts the default
+seed (731). Enter an integer from 0 through 999999 and press **Generate** to
+start fresh. The same seed recreates the same island with this generator version.
+Restart keeps the selected seed. Neither option saves progress.
 
-## Phase 1.1 · World coordinates
+| Control | Effect |
+| --- | --- |
+| Drag or WASD | Pan relative to the current camera angle |
+| Wheel or + and − | Zoom |
+| Curved map arrows | Orbit the camera |
+| Fit map | Return to the starting view |
+| World map | Expand the minimap. Select a settlement or click anywhere to jump |
+| Survivor card | Select and follow a survivor |
+| Name above a survivor | Select without changing zoom |
+| Click terrain | Inspect the ground or water beneath the scenery |
+| Send | Request a route for the selected survivor. Resume playback if paused |
+| +6h | Shift lighting and the clock six hours without simulating missed turns |
 
-The grid has 512 columns and 512 rows. Position (0, 0) is northwest.
-Moving east adds to x and moving south adds to y, even when the camera turns.
-The last valid position is (511, 511). One step equals one grid unit.
+**Try this experiment.** Pause, select Atlas, and choose a grass tile across
+the river. Send Atlas, then step one tick at a time. He can only cross on a
+bridge. A blocked destination disables Send. A disconnected destination
+returns a message. After arrival the scripted patrol resumes.
 
-- `src/battle_world/world.py` checks positions and moves.
-- `preview.py` uses those rules for scripted patrols. The API sends the
-  dimensions and positions over the WebSocket.
-- `frontend/src/coordinates.ts` maps the grid onto the Three.js ground plane.
-  One grid unit spans 0.125 scene units. The vertical axis is visual elevation.
+## How it works
 
-Click or tap the ground to mark a location. The marker stays at the same
-world position as the view rotates. Picking uses the ground or water surface
-beneath scenery. Decorative scenery can extend beyond the valid grid.
-The grid defines coordinates only. Tile data and chunks come in phase 1.2.
+1. **Grid and chunks.** The northwest corner is (0, 0). East adds to x and
+   south adds to y. The opposite corner is (511, 511). Each of the 256 chunks
+   covers 32 × 32 cells. Python exposes read-only array slices without copying.
+2. **Terrain.** `src/battle_world/landscape.py` blends seeded random fields
+   with a ridge, volcanic cone and coastline. Temperature depends on latitude
+   and elevation. Moisture and temperature drive biome choices. A designed
+   river corridor, roads and named settlements keep the island navigable.
+   Elevation is a relative height. Climate values are illustrative.
+3. **Transport.** GET `/api/map/{seed}` supplies 1,572,864 bytes once per
+   session. Row-major cells contain six unsigned bytes in order of biome ID,
+   elevation, temperature (°C), moisture (%), feature ID and blocked flag.
+   The WebSocket supplies the names, locations, clock and survivor updates.
+4. **Rendering.** `frontend/src/island.ts` builds 256 terrain meshes and
+   batches repeated props by shape and region. Three.js skips distant chunks
+   and meshes outside the camera view. The browser holds the whole island in
+   memory. This is a bounded island without network streaming. One grid step
+   equals 0.125 scene units. Grid y maps to scene z, leaving scene y for height.
+5. **Navigation.** `navigation.py` uses A* with Manhattan distance. Each
+   tick is one simulated minute and permits one north/south/east/west step.
+   Water, high peaks, the crater core, buildings, solid props and occupied
+   cells block movement. Bridges permit crossings. The server checks occupancy
+   on every step. Climate and radiation do not yet damage survivors.
+6. **Time.** `terrain.ts` varies light direction, sky, fog and brightness
+   over a 24-hour cycle. Real AI, persistent history and survival stats are
+   later phases.
+
+Run `uv run pytest -q` for generator, pathfinding and WebSocket checks.
+With the built server running on port 8000, run `npm.cmd test` inside
+`frontend` to exercise Edge at desktop and mobile widths.

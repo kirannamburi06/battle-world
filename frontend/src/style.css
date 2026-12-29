@@ -378,3 +378,185 @@ footer {
     gap: 6px;
   }
 }
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.mini {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  width: clamp(94px, 16%, 180px);
+  padding: 4px;
+  background: #141b1be8;
+  border: 1px solid #59605d;
+  border-radius: 7px;
+  z-index: 3;
+}
+.mini.big {
+  width: min(49%, 52cqw);
+  left: 50%;
+  top: 50%;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 100vw #09101399;
+}
+.chart {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 1;
+  cursor: crosshair;
+}
+.chart img {
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.chart span {
+  position: absolute;
+  pointer-events: none;
+}
+.dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  border: 1px solid #000;
+}
+.site {
+  font-size: 8px;
+  color: #fff;
+  text-shadow:
+    0 1px 2px #000,
+    0 0 2px #000;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+}
+.big .site {
+  font-size: clamp(8px, 1.3cqw, 14px);
+  background: #192224bb;
+  padding: 2px;
+  transform: translate(-50%, -125%);
+}
+.viewport {
+  border: 1px solid white;
+  box-shadow: 0 0 0 1px #161d19;
+}
+.enlarge {
+  width: 100%;
+  font-size: 10px;
+  padding: 4px;
+  background: none;
+}
+.tools,
+.tools form,
+.inspect {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.tools {
+  justify-content: space-between;
+}
+.tools button,
+.inspect button,
+.tools input {
+  padding: 8px 12px;
+  font: inherit;
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+}
+.tools input {
+  background: #1a2020;
+  width: 95px;
+  color: var(--gold);
+}
+.tools form button,
+.inspect button {
+  background: var(--gold);
+  color: #1b201f;
+}
+.inspect {
+  margin-top: -10px;
+  background: #202726;
+  padding: 10px 14px;
+  border-radius: 6px;
+  color: #bdcdc7;
+}
+.inspect b {
+  color: #f5d69d;
+  margin-right: auto;
+}
+.inspect button:disabled {
+  background: #434546;
+  color: #fff;
+}
+@media (max-width: 750px) {
+  .mini {
+    right: 4px;
+    bottom: 4px;
+    width: 72px;
+  }
+  .mini.big {
+    width: 49%;
+  }
+  .enlarge {
+    font-size: 9px;
+    padding: 3px 0;
+  }
+  .tools,
+  .inspect {
+    font-size: 10px;
+  }
+  .tools button,
+  .tools input {
+    padding: 6px;
+  }
+  .tools input {
+    width: 66px;
+  }
+  fieldset button {
+    width: 31px;
+  }
+  .big .site {
+    font-size: 7px;
+  }
+}
+
+.places {
+  position: absolute;
+  top: 0;
+  left: 100%;
+  padding: 5px;
+  background: #171c1d;
+  border-radius: 5px;
+  display: grid;
+  gap: 4px;
+}
+.places button {
+  white-space: nowrap;
+  padding: 7px 10px;
+  font-size: 11px;
+}
+.notice {
+  color: #f1ca79;
+}
+@media (max-width: 750px) {
+  .places button {
+    font-size: 8px;
+    padding: 4px;
+  }
+  .places {
+    padding: 2px;
+  }
+  .mini:not(.big) {
+    width: 60px;
+  }
+  .enlarge {
+    font-size: 8px;
+  }
+}
