@@ -6,6 +6,7 @@ from dataclasses import asdict, dataclass, field
 from .controllers import Controller, Observation
 from .health import MAX_HP, Health
 from .navigation import footprint
+from .needs import Needs
 from .profiles import Profile
 from .world import Position
 
@@ -22,6 +23,14 @@ class Agent:
     motion: list[dict[str, float]] = field(default_factory=list)
     manual: bool = False
     health: Health = field(default_factory=Health)
+    needs: Needs = field(default_factory=Needs)
+
+    def advance_survival(self, tick: int, auto_supply: bool):
+        self.needs = self.needs.advance(tick)
+        if auto_supply:
+            self.needs = self.needs.resupply()
+        damage = self.needs.damage
+        self.health = self.health.damage(damage) if damage else self.health.advance()
 
     @property
     def name(self) -> str:
@@ -29,7 +38,13 @@ class Agent:
 
     def observe(self, tick: int, minutes: int) -> Observation:
         return Observation(
-            self.profile, self.position, self.home, tick, minutes, self.health
+            self.profile,
+            self.position,
+            self.home,
+            tick,
+            minutes,
+            self.health,
+            self.needs,
         )
 
     def reserved(self) -> set[Position]:
@@ -47,6 +62,7 @@ class Agent:
             task = f"En route · {remaining} step{'s' if remaining != 1 else ''}"
         return dict(
             **asdict(self.profile),
+            needs=dict(**asdict(self.needs), damage=self.needs.damage),
             health=dict(
                 **asdict(self.health),
                 maximum=MAX_HP,

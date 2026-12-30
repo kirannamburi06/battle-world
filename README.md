@@ -206,3 +206,33 @@ healing tick produces a green pulse. Below 25 HP the survivor sits down and
 their name pulses red beside a cross. They stand again at 25 HP. With reduced
 motion enabled, labels stay steady, pose changes are immediate and the rings
 stay the same size.
+
+
+## Phase 2.5 · Hunger and thirst
+
+Select a survivor to see **Hunger** and **Thirst**. Both start at 0%.
+Higher values mean greater need. One tick represents one simulated minute.
+Pausing stops both meters. The +6h lighting control does not simulate ticks.
+
+| Need | Increase | Warning | Damage at 100% | Manual aid |
+| --- | --- | --- | --- | --- |
+| Hunger | 1 point every 4 ticks | 80% | 1 HP per tick | Eat |
+| Thirst | 1 point every 2 ticks | 80% | 2 HP per tick | Drink |
+
+**Auto supplies** starts on for the entire roster. Each tick, the simulation
+raises needs, supplies anyone at or above 80% if enabled, then applies damage
+or recovery before movement. A portion removes up to 50 points. The buttons
+work while paused and can help incapacitated survivors. This preview provides
+unlimited supplies until inventory and resource gathering are implemented.
+
+To see dehydration, restart, switch off auto supplies before tick 160 and
+run at 4×. Without intervention, thirst reaches 100% on tick 200. A survivor
+at 100 HP drops to 98 HP. Pause and use **Drink** to lower that survivor's
+thirst to 50%. Turn auto supplies on again to help everyone on the next tick.
+Restart restores the default settings.
+
+At maximum hunger and thirst the combined loss is 3 HP per tick. Ongoing
+damage prevents healing. Once both meters fall below 100%, normal health
+recovery resumes after the injury delay. See [Needs](src/battle_world/needs.py)
+and [the survival tests](tests/test_needs.py). Controllers can read
+`observation.needs.hunger` and `observation.needs.thirst`.

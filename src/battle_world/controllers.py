@@ -5,6 +5,7 @@ from random import Random
 from typing import Protocol
 
 from .health import Health
+from .needs import Needs
 from .profiles import Profile
 from .world import Position
 
@@ -17,6 +18,7 @@ class Observation:
     tick: int
     minutes: int
     health: Health
+    needs: Needs
 
     @property
     def name(self) -> str:

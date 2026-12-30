@@ -50,6 +50,25 @@ test("live preview controls", async ({ page }) => {
     );
     await expect(hp).toHaveAttribute("value", step === 4 ? "80" : "75");
   }
+  const supply = page.getByRole("switch", { name: /Auto supplies/ });
+  await expect(supply).toBeChecked();
+  await supply.click();
+  await expect(supply).not.toBeChecked();
+  const hunger = page.getByRole("progressbar", { name: "Nova hunger" });
+  const thirst = page.getByRole("progressbar", { name: "Nova thirst" });
+  await expect(hunger).toHaveAttribute(
+    "value",
+    String(Math.floor((tick + 5) / 4)),
+  );
+  await expect(thirst).toHaveAttribute(
+    "value",
+    String(Math.floor((tick + 5) / 2)),
+  );
+  await page.getByRole("button", { name: "Drink", exact: true }).click();
+  await expect(thirst).toHaveAttribute("value", "0");
+  await expect(hunger).not.toHaveAttribute("value", "0");
+  await page.getByRole("button", { name: "Eat", exact: true }).click();
+  await expect(hunger).toHaveAttribute("value", "0");
   await page.getByText("4×").click();
   await expect(page.locator(".active")).toHaveText("4×");
   await page.getByTitle("Zoom in").click();
@@ -63,6 +82,7 @@ test("live preview controls", async ({ page }) => {
   await page.getByTitle("Restart preview").click();
   await expect(page.locator(".live")).toContainText("LIVE");
   await expect(page.locator(".live")).toHaveText(/TICK [1-9]/);
+  await expect(supply).toBeChecked();
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 850 });
     await expect

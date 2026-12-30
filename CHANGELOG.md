@@ -8,6 +8,16 @@ The dates below are implementation dates from Git history.
 
 ## Unreleased
 
+### Phase 2.5 · Hunger and thirst
+
+- **Added** · Individual hunger and thirst meters, read-only controller observations,
+  roster warnings and Eat and Drink controls. Automatic supplies are on by default
+  while the preview has no resource gathering or inventory.
+- **Changed** · Maximum hunger costs 1 HP per tick and maximum thirst costs 2.
+  Damage stacks and interrupts healing. Supplies also work during incapacitation.
+- **Tested** · Tick timing, bounds, automatic and manual aid, dehydration,
+  recovery from zero HP, independent survivors and dashboard reset.
+
 ### Phase 2.4 · Health, damage and recovery
 
 - **Added** · Each survivor starts at 100 HP. The dashboard shows a health

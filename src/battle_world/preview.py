@@ -65,6 +65,7 @@ class Preview:
         self.minutes = 480
         self.speed = 1
         self.running = True
+        self.auto_supply = True
         self.agents: list[Agent] = []
         taken = set()
         for profile, x, y, task in ROSTER:
@@ -144,7 +145,7 @@ class Preview:
             # Earlier movements stay reserved for this tick to prevent crossings.
             others = occupied - agent.reserved()
             agent.motion.clear()
-            agent.health = agent.health.advance()
+            agent.advance_survival(self.tick, self.auto_supply)
             # Keep the current edge reserved, including partial diagonal steps.
             if agent.health.incapacitated:
                 continue
@@ -196,11 +197,22 @@ class Preview:
             self.__init__(self.land.seed, self.controller_factory)
         elif action == "clock":
             self.minutes += 360
-        elif action.startswith("injure:"):
-            target = action.removeprefix("injure:")
+        elif action == "toggle-supply":
+            self.auto_supply = not self.auto_supply
+            self.notice = "Automatic supplies " + ("on" if self.auto_supply else "off")
+        elif action.startswith(("eat:", "drink:", "injure:")):
+            command, _, target = action.partition(":")
             agent = next((a for a in self.agents if a.profile.id == target), None)
             if agent is None:
                 self.notice = "Unknown survivor"
+                return
+            if command == "eat":
+                agent.needs = agent.needs.eat()
+                self.notice = f"{agent.name} · Meal · Hunger {agent.needs.hunger}%"
+                return
+            if command == "drink":
+                agent.needs = agent.needs.drink()
+                self.notice = f"{agent.name} · Water · Thirst {agent.needs.thirst}%"
                 return
             before = agent.health.hp
             agent.health = agent.health.damage(25)
@@ -234,6 +246,7 @@ class Preview:
             minutes=self.minutes,
             tick=self.tick,
             running=self.running,
+            auto_supply=self.auto_supply,
             speed=self.speed,
             agents=agents,
             notice=self.notice,

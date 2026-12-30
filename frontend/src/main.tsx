@@ -20,6 +20,8 @@ import {
   Activity,
   MountainSnow,
   Footprints,
+  Droplets,
+  Utensils,
 } from "lucide-react";
 import "@fontsource/barlow-condensed/700.css";
 import "@fontsource/ibm-plex-mono/500.css";
@@ -27,6 +29,7 @@ import { mountWorld } from "./terrain";
 import "./style.css";
 
 type Agent = {
+  needs: { hunger: number; thirst: number; damage: number };
   health: {
     hp: number;
     maximum: number;
@@ -48,6 +51,7 @@ import type { Grid, Position } from "./coordinates";
 import { Atlas, type Meta } from "./island";
 import { toScene } from "./coordinates";
 type Frame = Meta & {
+  auto_supply: boolean;
   minutes: number;
   notice: string;
   world: Grid;
@@ -649,6 +653,19 @@ function Session({
           <h2>
             <Users /> SURVIVORS <small>{frame?.agents.length ?? 0} / 6</small>
           </h2>
+          {frame && (
+            <button
+              className="supply"
+              role="switch"
+              aria-checked={frame.auto_supply}
+              disabled={!online}
+              onClick={() => send("toggle-supply")}
+              title="Give all survivors food or water at 80% need"
+            >
+              Auto supplies · all survivors{" "}
+              <b>{frame.auto_supply ? "ON" : "OFF"}</b>
+            </button>
+          )}
           {frame?.agents.map((a, i) => (
             <Fragment key={a.id}>
               <button
@@ -664,6 +681,12 @@ function Session({
                     {a.name} <span className="identity">{a.id}</span>
                   </h3>
                   <div>{a.task}</div>
+                  {(a.needs.hunger >= 80 || a.needs.thirst >= 80) && (
+                    <span className="needWarning">
+                      {a.needs.hunger >= 80 ? "Hungry " : ""}
+                      {a.needs.thirst >= 80 ? "Thirsty" : ""}
+                    </span>
+                  )}
                 </div>
                 <ChevronRight size={16} color={colors[i]} />
                 {i === selected && (
@@ -731,21 +754,60 @@ function Session({
                 )}
               </button>
               {selected === i && (
-                <div className="healthActions">
-                  <span>
-                    {a.health.cooldown
-                      ? "Heal delay · " + a.health.cooldown + "t"
-                      : a.health.hp === a.health.maximum
-                        ? "Full health"
-                        : "Recovering"}
-                  </span>
-                  <button
-                    disabled={!online || a.health.hp === 0}
-                    onClick={() => send("injure:" + a.id)}
-                  >
-                    Test injury −25 HP
-                  </button>
-                </div>
+                <>
+                  <div className="needs">
+                    {(["hunger", "thirst"] as const).map((need) => {
+                      const food = need === "hunger";
+                      const value = a.needs[need];
+                      return (
+                        <div
+                          key={need}
+                          data-need={need}
+                          data-high={value >= 80}
+                        >
+                          {food ? (
+                            <Utensils size={14} />
+                          ) : (
+                            <Droplets size={14} />
+                          )}
+                          <span>{food ? "Hunger" : "Thirst"}</span>
+                          <progress
+                            aria-label={a.name + " " + need}
+                            max={100}
+                            value={value}
+                          />
+                          <b>{value}%</b>
+                          <button
+                            disabled={!online || !value}
+                            title="Reduce this need by up to 50 points"
+                            onClick={() =>
+                              send((food ? "eat:" : "drink:") + a.id)
+                            }
+                          >
+                            {food ? "Eat" : "Drink"}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="healthActions">
+                    <span>
+                      {a.needs.damage
+                        ? "−" + a.needs.damage + " HP/tick"
+                        : a.health.cooldown
+                          ? "Heal delay · " + a.health.cooldown + "t"
+                          : a.health.hp === a.health.maximum
+                            ? "Full health"
+                            : "Recovering"}
+                    </span>
+                    <button
+                      disabled={!online || a.health.hp === 0}
+                      onClick={() => send("injure:" + a.id)}
+                    >
+                      Test injury −25 HP
+                    </button>
+                  </div>
+                </>
               )}
             </Fragment>
           ))}
