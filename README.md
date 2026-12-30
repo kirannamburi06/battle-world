@@ -94,11 +94,15 @@ returns a message. After arrival the scripted patrol resumes.
    and meshes outside the camera view. The browser holds the whole island in
    memory. This is a bounded island without network streaming. One grid step
    equals 0.125 scene units. Grid y maps to scene z, leaving scene y for height.
-5. **Navigation.** `navigation.py` uses A* with Manhattan distance. Each
-   tick is one simulated minute and permits one north/south/east/west step.
-   Water, high peaks, the crater core, buildings, solid props and occupied
-   cells block movement. Bridges permit crossings. The server checks occupancy
-   on every step. Climate and radiation do not yet damage survivors.
+5. **Navigation.** `navigation.py` uses eight-way A* and octile distance.
+   A tick grants one unit of travel. An axial step costs 1 and a diagonal costs
+   √2. A survivor can finish a step and start another in the same tick.
+   Both side tiles of a diagonal must be free. Water, peaks, buildings, solid
+   props and other survivors can block a route. Bridges allow river crossings.
+   A redirect finishes any step already in progress. Arrival estimates assume
+   the route stays clear. Climate and radiation do not yet damage survivors.
+   The engine checks each step after straightening a route. The viewer rounds
+   bends within a shared tile and rotates the model along the shorter arc.
 6. **Time.** `terrain.ts` varies light direction, sky, fog and brightness
    over a 24-hour cycle. Real AI, persistent history and survival stats are
    later phases.

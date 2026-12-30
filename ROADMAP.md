@@ -4,7 +4,7 @@
 
 **Target release** · v1.0.0
 
-**Current milestone** · Phase 1 complete for the interactive preview
+**Current milestone** · Phase 1 complete through 1.16 · eight-way navigation
 
 **Next** · Phase 2.1, agent architecture and data models
 
@@ -27,8 +27,9 @@ See the [setup and controls](README.md) and [change history](CHANGELOG.md).
 | 1.1–1.2 · Map | Bounded coordinates, 512 × 512 tiles and 256 chunks of 32 × 32 tiles | Click the ground and inspect a position |
 | 1.3–1.8 · Landscape | Elevation, climate, 14 terrain classes, waterways, vegetation, buildings and five named places | Visit Pinefall and Old Meridian from the world map |
 | 1.9–1.11 · Viewer | 3D rendering, camera controls, survivor following, minimap and tile inspector | Follow a survivor, orbit the camera and jump to another region |
-| 1.12 · Movement | Four-way A*, obstacle checks, bridge crossings, occupied cells and manual destinations | Send a survivor to walkable ground across the river |
+| 1.12 · Movement | Initial A* routing, obstacle checks, bridge crossings, occupied cells and manual destinations | Send a survivor to walkable ground across the river |
 | 1.13–1.15 · Time and generation | Daylight cycle, repeatable seeds, terrain caching, rendering optimizations and integration tests | Compare seeds 731 and 42, then regenerate 731 |
+| 1.16 · Advanced movement | Eight-way A* with octile distance, distance-based travel time, corner checks, path smoothing, smooth rotation and camera tracking | On seed 731, send Atlas from (244, 256) to (240, 252). Four diagonal steps take six ticks on the clear route |
 | Phase 1 visual update | Ruins, wrecks, craters, burned trees, smoke and a cinematic view | Press H to hide the dashboard and Esc to return |
 
 **Current limits.** Terrain damage is generated at startup. Climate and radiation

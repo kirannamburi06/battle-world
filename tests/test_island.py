@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from battle_world.api import app
 from battle_world.landscape import BIOMES, CHUNK, SIZE, generate
-from battle_world.navigation import route
+from battle_world.navigation import DIAGONAL, can_step, route
 from battle_world.preview import Preview
 from battle_world.world import Position
 
@@ -37,7 +37,14 @@ def test_astar_crosses_bridge():
     assert route(island, a, Position(253, 260)) is None
     assert route(island, a, Position(-1, 0)) is None
     assert route(island, a, b, [b]) is None
-    assert len(route(island, a, b, [Position(240, 256)])) > 37
+    detour = route(island, a, b, [Position(240, 256)])
+    previous = [a, *detour[:-1]]
+    distance = sum(
+        DIAGONAL if p.x != q.x and p.y != q.y else 1
+        for p, q in zip(previous, detour, strict=True)
+    )
+    assert distance == pytest.approx(35 + 2 * DIAGONAL)
+    assert Position(240, 256) not in detour
 
 
 @pytest.mark.parametrize("seed", [0, 731, 999999])
@@ -49,7 +56,7 @@ def test_patrol_collisions(seed):
         assert len(set(sim.positions)) == 6
         for a, b in zip(old, sim.positions, strict=True):
             assert sim.land.walkable(b)
-            assert abs(a.x - b.x) + abs(a.y - b.y) <= 1
+            assert a == b or can_step(sim.land, a, b, set(old) - {a})
 
 
 def test_map_api_and_manual_route():

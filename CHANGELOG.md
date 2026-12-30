@@ -8,6 +8,17 @@ The dates below are implementation dates from Git history.
 
 ## Unreleased
 
+### Phase 1.16 · Advanced movement
+
+- **Changed** · Patrols and manual routes use eight-way A* with octile distance.
+  Each diagonal costs √2 units. Both adjacent side tiles must be clear.
+  Survivors reserve space while crossing and finish a partial step before redirecting.
+- **Added** · Movement commands report route steps, remaining distance and estimated
+  ticks. The estimate assumes the route stays clear. The survivor card shows
+  the last tile reached while the model moves between tile centers.
+- **Improved** · Routes straighten along clear stretches. The viewer rounds turns
+  inside a safe tile, rotates along the short arc and follows the moving model.
+
 ### Roadmap changes
 
 - **Expanded v1.0 scope.** The [roadmap](ROADMAP.md) now includes a shared
@@ -25,7 +36,7 @@ The dates below are implementation dates from Git history.
 - **Added · Island viewer.** Explore generated terrain in 3D, select a seed,
   navigate via the world map, inspect tiles, follow survivors and preview the
   day/night cycle. [e7ca9a9](https://github.com/kirannamburi06/battle-world/commit/e7ca9a9)
-- **Added · Navigation.** Scripted patrols and manual movement commands now use
+- **Added · Navigation.** Scripted patrols and manual movement commands initially used
   four-way A*. Survivors check for occupied tiles and can reroute when blocked.
   [688df35](https://github.com/kirannamburi06/battle-world/commit/688df35)
 - **Added · World generation.** Seeded elevation, climate, biomes, rivers, roads,

@@ -112,3 +112,31 @@ test("grid and ground coordinates round trip", () => {
   expect(toGrid(32, 0, grid)).toBeNull();
   expect(toGrid(0, -33, grid)).toBeNull();
 });
+
+import { sampleTick, turnTowards } from "./src/motion";
+
+test("turns take the short arc and do not depend on frame rate", () => {
+  const degree = Math.PI / 180;
+  const start = 179 * degree,
+    end = -179 * degree;
+  const next = turnTowards(start, end, 1 / 60);
+  expect(next).toBeGreaterThan(start);
+  expect(next).toBeLessThan(181 * degree);
+  expect(turnTowards(next, end, 1 / 60)).toBeCloseTo(
+    turnTowards(start, end, 1 / 30),
+    10,
+  );
+});
+
+test("smoothing stays inside the turning cell and preserves endpoints", () => {
+  const a = { x: 0, y: 0 },
+    b = { x: 0.5, y: 0 },
+    c = { x: 0.5, y: 0.5 };
+  expect(sampleTick([a, b, c], 0)).toEqual(a);
+  expect(sampleTick([a, b, c], 1)).toEqual(c);
+  const midway = sampleTick([a, b, c], 0.5);
+  expect(midway.x).toBeLessThan(0.5);
+  expect(midway.y).toBeGreaterThan(0);
+  expect(Math.hypot(midway.x - b.x, midway.y - b.y)).toBeLessThan(0.24);
+  expect(sampleTick([a], 0.75)).toEqual(a);
+});

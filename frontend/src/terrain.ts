@@ -1,4 +1,5 @@
 import { skyline } from "./skyline";
+import { sampleTick, turnTowards } from "./motion";
 import * as T from "three";
 import { toScene, toGrid, type Grid, type Position } from "./coordinates";
 import { Atlas, buildIsland } from "./island";
@@ -123,12 +124,13 @@ export function mountWorld(
     zoom = 1,
     pan = [0, 0],
     running = true,
-    speed = 1,
+    duration = 1000,
+    following = false,
+    lastTick = -1,
     start = 0,
     frame = 0;
   let shadowTime = -1000;
-  let targets: ReturnType<typeof toScene>[] = [],
-    from: ReturnType<typeof toScene>[] = [];
+  let tracks: Position[][] = [];
   const ray = new T.Raycaster();
   const pin = new T.Mesh(
     new T.RingGeometry(0.093, 0.131, 24),
@@ -153,9 +155,16 @@ export function mountWorld(
     frame = requestAnimationFrame(draw);
     if (now - last < 31) return;
     if (running) drift(Math.min(100, now - last));
+    const elapsed = Math.min(100, now - last) / 1000;
     last = now;
-    const cx = pan[0],
-      cz = pan[1];
+    const progress = Math.min(1, Math.max(0, (now - start) / duration));
+    const samples = tracks.map((track) => sampleTick(track, progress));
+    const focus =
+      following && samples[selected]
+        ? toScene(samples[selected], atlas.meta.world)
+        : null;
+    const cx = focus?.x ?? pan[0],
+      cz = focus?.z ?? pan[1];
     const ground = height(cx, cz);
     const range = 7.85 / zoom;
     const xEye = cx + Math.sin(angle) * range,
@@ -186,20 +195,26 @@ export function mountWorld(
       const center = patch.geometry.boundingSphere!.center;
       patch.visible = Math.hypot(center.x - cx, center.z - cz) < cutoff;
     }
-    const progress = Math.min(1, ((now - start) * speed) / 1000);
     const labels = host.parentElement!.querySelectorAll<HTMLElement>(".marker");
-    targets.forEach((target, i) => {
+    samples.forEach((point, i) => {
       const { body, legs, ring } = agents[i];
-      const x = from[i].x + (target.x - from[i].x) * progress,
-        z = from[i].z + (target.z - from[i].z) * progress;
-      const stride = running ? Math.sin(progress * Math.PI * 2 + i) * 0.35 : 0;
+      const { x, z } = toScene(point, atlas.meta.world);
+      const track = tracks[i];
+      const stride =
+        track.length > 1 ? Math.sin(progress * Math.PI * 2) * 0.35 : 0;
       body.visible = true;
       body.position.set(x, height(x, z) + Math.abs(stride) * 0.03, z);
-      const deltaX = target.x - from[i].x,
-        deltaZ = target.z - from[i].z;
-      if (deltaX || deltaZ) body.rotation.y = Math.atan2(deltaX, deltaZ);
-      else if (!body.userData.placed) body.rotation.y = i % 2 ? 2.45 : -2.35;
-      body.userData.placed = true;
+      if (track.length > 1) {
+        const a = sampleTick(track, Math.max(0, progress - 0.03));
+        const b = sampleTick(track, Math.min(1, progress + 0.03));
+        if (b.x !== a.x || b.y !== a.y)
+          body.userData.heading = Math.atan2(b.x - a.x, b.y - a.y);
+      }
+      body.rotation.y = turnTowards(
+        body.rotation.y,
+        body.userData.heading,
+        elapsed,
+      );
       legs[0].rotation.x = stride;
       legs[1].rotation.x = -stride;
       ring.visible = i === selected && !host.closest(".cinema");
@@ -255,25 +270,33 @@ export function mountWorld(
     },
     update(data: {
       world: Grid;
-      agents: Position[];
+      agents: (Position & { motion: Position[] })[];
       running: boolean;
       speed: number;
       minutes: number;
       tick: number;
     }) {
       daylight(data.minutes);
-      speed = data.speed;
       running = data.running;
-      const next = data.agents.map((a) => toScene(a, data.world));
-      from = agents.map(({ body }, i) =>
-        body.visible && data.tick && running
-          ? { x: body.position.x, z: body.position.z }
-          : next[i],
-      );
-      targets = next;
+      // Acknowledging a speed or destination command must not replay a tick.
+      if (data.tick === lastTick) return;
+      const reset = data.tick === 0 || lastTick < 0;
+      tracks = data.agents.map((agent, i) => {
+        const current = { x: agent.x, y: agent.y };
+        if (reset) {
+          const body = agents[i].body;
+          body.rotation.y = body.userData.heading = i % 2 ? 2.45 : -2.35;
+          return [current];
+        }
+        const previous = tracks[i].at(-1)!;
+        return [previous, ...agent.motion];
+      });
+      duration = data.running ? 1000 / data.speed : 200;
+      lastTick = data.tick;
       start = performance.now();
     },
-    view(i: number, z: number, p: number[], yaw: number) {
+    view(i: number, z: number, p: number[], yaw: number, follow: boolean) {
+      following = follow;
       selected = i;
       zoom = z;
       pan = p;

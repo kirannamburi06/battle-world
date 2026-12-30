@@ -26,7 +26,13 @@ import "@fontsource/ibm-plex-mono/500.css";
 import { mountWorld } from "./terrain";
 import "./style.css";
 
-type Agent = { name: string; x: number; y: number; task: string };
+type Agent = {
+  motion: Position[];
+  name: string;
+  x: number;
+  y: number;
+  task: string;
+};
 import type { Grid, Position } from "./coordinates";
 import { Atlas, type Meta } from "./island";
 import { toScene } from "./coordinates";
@@ -117,8 +123,8 @@ function Session({
   const [angle, turn] = useState(0);
   const world = useRef<ReturnType<typeof mountWorld> | null>(null);
   useEffect(
-    () => world.current?.view(selected, zoom, offset, angle),
-    [selected, zoom, offset, angle, atlas],
+    () => world.current?.view(selected, zoom, offset, angle, follow),
+    [selected, zoom, offset, angle, atlas, follow],
   );
   const [log, record] = useState<string[]>([]);
   const socket = useRef<WebSocket | null>(null),
@@ -596,7 +602,7 @@ function Session({
           {frame?.notice && (
             <div className="notice">
               {frame.notice}
-              {!frame.running && frame.notice.includes("steps")
+              {!frame.running && frame.notice.includes("step")
                 ? " · Press play to move"
                 : ""}
             </div>
@@ -634,7 +640,7 @@ function Session({
               <ChevronRight size={16} color={colors[i]} />
               {i === selected && (
                 <div className="detail">
-                  <Activity size={15} /> POSITION{" "}
+                  <Activity size={15} /> LAST TILE{" "}
                   <b>
                     X {a.x} · Y {a.y}
                   </b>
@@ -642,7 +648,7 @@ function Session({
               )}
             </button>
           ))}
-          <footer>A* ROUTING · SCRIPTED PATROLS</footer>
+          <footer>8-WAY A* · SCRIPTED PATROLS</footer>
         </aside>
       </main>
     </>
