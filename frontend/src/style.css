@@ -778,6 +778,9 @@ body:has(.cinema) {
 .needs [data-need="thirst"] {
   color: #8fd6ff;
 }
+.needs [data-need="energy"] {
+  color: #b6dd91;
+}
 .needs [data-high="true"],
 .needWarning {
   color: #ff9785;

@@ -102,10 +102,26 @@ export function survivor(
   pulse.rotation.x = -Math.PI / 2;
   pulse.position.y = 0.14;
   body.add(pulse);
+  // A separate rising ring keeps energy visible during health changes.
+  const charge = new T.Mesh(pulse.geometry, pulse.material.clone());
+  charge.name = "energy-gain";
+  charge.material.color.setHex(0xffc21a);
+  charge.rotation.x = -Math.PI / 2;
+  charge.visible = false;
+  body.add(charge);
+  let previousEnergy: number | undefined,
+    gainStart = -Infinity;
+  function updateEnergy(level: number, reset: boolean, now: number) {
+    if (reset) gainStart = -Infinity;
+    else if (previousEnergy !== undefined && level > previousEnergy)
+      gainStart = now;
+    previousEnergy = level;
+  }
   body.scale.setScalar(0.222);
   body.visible = false;
   let hp: number | undefined,
     down = false,
+    resting = false,
     seated = 0,
     flashStart = -Infinity;
   function updateHealth(
@@ -113,15 +129,16 @@ export function survivor(
     reset: boolean,
     now: number,
     initialTick: boolean,
+    rest = false,
   ) {
     down = health.incapacitated;
+    resting = rest;
     if (reset || hp === undefined || (initialTick && health.hp > hp)) {
       flashStart = -Infinity;
-      seated = Number(down);
+      seated = Number(down || resting);
     } else if (health.hp !== hp) {
       flashStart = now;
       pulse.material.color.setHex(health.hp < hp ? 0xff2028 : 0x21ff76);
-      for (const mat of materials) mat.emissive.copy(pulse.material.color);
     }
     hp = health.hp;
   }
@@ -136,9 +153,21 @@ export function survivor(
     pulse.visible = amount > 0;
     pulse.material.opacity = amount * 0.92;
     pulse.scale.setScalar(reduced ? 1.2 : 1.02 + 0.85 * (1 - amount));
-    for (const mat of materials)
-      mat.emissiveIntensity = amount * (reduced ? 0.45 : 1.15);
-    const target = Number(down);
+    const gainAge = Math.max(0, now - gainStart);
+    const gain = 1 - T.MathUtils.smoothstep(gainAge, 160, 800);
+    charge.visible = gain > 0;
+    charge.material.opacity = gain;
+    charge.position.y = reduced ? 0.5 : 0.24 + 1.9 * Math.min(1, gainAge / 800);
+    charge.scale.setScalar(reduced ? 1 : 1.15 - 0.4 * (1 - gain));
+    // HP effects take priority on the body when both change.
+    const healingOrHit = amount > 0;
+    const glow = healingOrHit ? pulse.material.color : charge.material.color;
+    const intensity = healingOrHit ? amount * 1.15 : gain * 0.72;
+    for (const mat of materials) {
+      mat.emissive.copy(glow);
+      mat.emissiveIntensity = intensity * (reduced ? 0.4 : 1);
+    }
+    const target = Number(down || resting);
     if (reduced) seated = target;
     else
       seated = T.MathUtils.clamp(
@@ -152,8 +181,8 @@ export function survivor(
     const thigh = -1.94 * sit;
     const shin = -0.76 * sit;
     upper.position.y = 0.12 + 0.37 * Math.cos(thigh) + 0.33 * Math.cos(shin);
-    upper.rotation.x = 0.23 * sit;
-    head.rotation.x = 0.32 * sit;
+    upper.rotation.x = (down ? 0.23 : -0.08) * sit;
+    head.rotation.x = (down ? 0.32 : 0.08) * sit;
     for (const { hip, knee, boot, shoulder, s } of limbs) {
       hip.position.y = upper.position.y;
       hip.rotation.x = thigh - s * stride * (1 - sit);
@@ -163,5 +192,5 @@ export function survivor(
     }
     return sit;
   }
-  return { body, ring, updateHealth, animate };
+  return { body, ring, updateHealth, updateEnergy, animate };
 }

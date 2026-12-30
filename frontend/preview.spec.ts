@@ -131,6 +131,36 @@ test("live preview controls", async ({ page }) => {
     fullPage: true,
   });
   await expect(page.locator(".notice")).toContainText("steps");
+  const energy = page.getByRole("progressbar", { name: "Atlas energy" });
+  const stepOnce = page.getByTitle("Advance one tick and pause");
+  await stepOnce.click();
+  await expect(energy).not.toHaveAttribute("value", "100");
+  await page.getByRole("button", { name: "Rest", exact: true }).click();
+  await expect(page.getByTitle("Locate Atlas")).toContainText("REST");
+  await expect(page.getByTitle("Locate Atlas")).toHaveAttribute(
+    "data-down",
+    "false",
+  );
+  await expect(page.locator(".destination")).toHaveText(destination);
+  await page.waitForTimeout(650);
+  await page.screenshot({ path: "test-results/rest.png", fullPage: true });
+  for (
+    let i = 0;
+    i < 5 && (await energy.getAttribute("value")) !== "100";
+    i++
+  ) {
+    const before = await energy.getAttribute("value");
+    await stepOnce.click();
+    await expect(energy).not.toHaveAttribute("value", before!);
+    if (i === 0)
+      await page
+        .locator(".map")
+        .screenshot({ path: "test-results/energy-gain.png" });
+  }
+  await expect(energy).toHaveAttribute("value", "100");
+  await expect(page.getByTitle("Locate Atlas")).not.toContainText("REST");
+  await stepOnce.click();
+  await expect(energy).not.toHaveAttribute("value", "100");
   await page.getByTitle("Advance lighting by six hours").click();
   await expect(page.locator(".clock")).toContainText("14:");
   await page.getByTitle("Advance lighting by six hours").click();
@@ -264,4 +294,43 @@ test("health effects follow HP changes and expire without replaying", () => {
   model.updateHealth(full, true, 1500, true);
   model.animate(1500, 0, 0, false);
   expect(mesh.material.emissiveIntensity).toBe(0);
+});
+
+test("energy gain rises independently of healing and clears on reset", () => {
+  const model = survivor(
+    "#ffa050",
+    0,
+    new T.BoxGeometry(),
+    new T.IcosahedronGeometry(),
+  );
+  const ring = model.body.getObjectByName("energy-gain")!;
+  const mesh = model.body.getObjectByProperty("type", "Mesh") as T.Mesh<
+    T.BufferGeometry,
+    T.MeshLambertMaterial
+  >;
+  model.updateEnergy(80, true, 0);
+  model.updateEnergy(70, false, 10);
+  model.animate(20, 0, 0, false);
+  expect(ring.visible).toBe(false);
+  model.updateEnergy(72, false, 100);
+  model.animate(150, 0, 0, false);
+  expect(ring.visible).toBe(true);
+  expect(mesh.material.emissive.getHex()).toBe(0xffc21a);
+  const height = ring.position.y;
+  model.animate(400, 0, 0, false);
+  expect(ring.position.y).toBeGreaterThan(height);
+  model.updateEnergy(72, false, 890);
+  model.animate(910, 0, 0, false);
+  expect(ring.visible).toBe(false);
+  model.updateHealth({ hp: 50, incapacitated: false }, true, 920, false, true);
+  model.updateHealth({ hp: 55, incapacitated: false }, false, 950, false, true);
+  model.updateEnergy(82, false, 950);
+  model.animate(1000, 0, 0, true);
+  expect(ring.visible).toBe(true);
+  expect(mesh.material.emissive.getHex()).toBe(0x21ff76);
+  model.animate(1100, 0, 0, true);
+  expect(ring.position.y).toBe(0.5);
+  model.updateEnergy(100, true, 1200);
+  model.animate(1200, 0, 0, false);
+  expect(ring.visible).toBe(false);
 });

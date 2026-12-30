@@ -176,7 +176,7 @@ def test_physical_profiles_in_observations_and_snapshots():
     assert atlas.profile.physical.strength == 9
 
 
-def test_physical_scores_do_not_change_current_movement():
+def test_endurance_changes_energy_before_it_changes_speed():
     original, modified = Preview(), Preview()
     agent = modified.agents[0]
     agent.profile = replace(agent.profile, physical=PhysicalAttributes(1, 10, 1))
@@ -188,3 +188,4 @@ def test_physical_scores_do_not_change_current_movement():
         modified.advance()
         assert original.positions == modified.positions
         assert original.agents[0].motion == agent.motion
+    assert original.agents[0].energy.level > agent.energy.level

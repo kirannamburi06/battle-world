@@ -208,7 +208,11 @@ export function mountWorld(
     },
     update(data: {
       world: Grid;
-      agents: (Position & { motion: Position[]; health: VisibleHealth })[];
+      agents: (Position & {
+        motion: Position[];
+        health: VisibleHealth;
+        energy: { resting: boolean; level: number };
+      })[];
       running: boolean;
       speed: number;
       minutes: number;
@@ -219,9 +223,16 @@ export function mountWorld(
       // Injuries can arrive while paused, without advancing the tick.
       const now = performance.now();
       const reset = lastTick < 0 || data.tick < lastTick;
-      data.agents.forEach((a, i) =>
-        agents[i].updateHealth(a.health, reset, now, data.tick === 0),
-      );
+      data.agents.forEach((a, i) => {
+        agents[i].updateEnergy(a.energy.level, reset, now);
+        agents[i].updateHealth(
+          a.health,
+          reset,
+          now,
+          data.tick === 0,
+          a.energy.resting,
+        );
+      });
       // Acknowledging a speed or destination command must not replay a tick.
       if (data.tick === lastTick) return;
       tracks = data.agents.map((agent, i) => {

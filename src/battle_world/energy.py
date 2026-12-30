@@ -1,0 +1,51 @@
+"""Energy rules shared by the simulation and the clear-route ETA."""
+
+from dataclasses import dataclass
+
+FULL = 100
+TIRED = 25
+IDLE_GAIN = 2
+REST_GAIN = 10
+
+
+@dataclass(frozen=True, slots=True)
+class Energy:
+    level: float = FULL
+    resting: bool = False
+
+    def __post_init__(self):
+        if type(self.level) not in (float, int) or not 0 <= self.level <= FULL:
+            raise ValueError("Energy must be between 0 and 100")
+        if self.level == 0 and not self.resting:
+            raise ValueError("Exhausted survivors must rest")
+
+    @property
+    def speed(self) -> float:
+        if self.resting:
+            return 0.0
+        return 0.5 if self.level <= TIRED else 1.0
+
+    def rest(self) -> "Energy":
+        return Energy(self.level, True) if self.level < FULL else self
+
+    def advance(self, distance: float, endurance: int) -> "Energy":
+        if distance == 0:
+            gain = REST_GAIN if self.resting else IDLE_GAIN
+            level = min(FULL, self.level + gain)
+            return Energy(level, self.resting and level < FULL)
+        if not 0 < distance <= self.speed:
+            raise ValueError("Distance exceeds available movement")
+        cost = distance * (3 - 0.15 * endurance)
+        level = max(0, round(self.level - cost, 8))
+        return Energy(level, level == 0)
+
+    def travel_ticks(self, remaining: float, endurance: int) -> int:
+        """Include scheduled rest and fatigue, assuming an unobstructed route."""
+        state = self
+        ticks = 0
+        while remaining > 1e-10:
+            distance = min(remaining, state.speed)
+            state = state.advance(distance, endurance)
+            remaining -= distance
+            ticks += 1
+        return ticks

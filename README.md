@@ -95,7 +95,7 @@ returns a message. After arrival the scripted patrol resumes.
    memory. This is a bounded island without network streaming. One grid step
    equals 0.125 scene units. Grid y maps to scene z, leaving scene y for height.
 5. **Navigation.** `navigation.py` uses eight-way A* and octile distance.
-   A tick grants one unit of travel. An axial step costs 1 and a diagonal costs
+   A rested survivor can travel one unit per tick. An axial step costs 1 and a diagonal costs
    √2. A survivor can finish a step and start another in the same tick.
    Both side tiles of a diagonal must be free. Water, peaks, buildings, solid
    props and other survivors can block a route. Bridges allow river crossings.
@@ -177,8 +177,8 @@ controller can read `observation.profile.physical.endurance`. The dashboard
 receives a copy in each survivor's `physical` field.
 
 These are fixed base scores. They stay the same across resets and seeds.
-Patrol decisions, walking speed and arrival times still follow Phase 2.2
-rules. Future systems can use the ratings when resolving actions.
+Endurance now affects the energy spent walking. Strength and agility remain
+available for future actions.
 
 ## Phase 2.4 · Health, damage and recovery
 
@@ -192,7 +192,7 @@ After eight ticks she is back at 100. Restarting restores all survivors.
   tick after that delay, even while moving. Changing lighting alone has no effect.
 - Below 25 HP, survivors are incapacitated. They hold their current position
   and route, skip controller decisions and reject new movement orders. They
-  resume on the tick they reach 25 HP. Four test hits while paused let you
+  can resume at 25 HP once any energy break is complete. Four test hits while paused let you
   try this from full health. Zero HP is temporary. Permanent death is planned
   for Phase 8.
 - Controllers can read `observation.health.hp` without modifying it. The
@@ -236,3 +236,36 @@ damage prevents healing. Once both meters fall below 100%, normal health
 recovery resumes after the injury delay. See [Needs](src/battle_world/needs.py)
 and [the survival tests](tests/test_needs.py). Controllers can read
 `observation.needs.hunger` and `observation.needs.thirst`.
+
+
+## Phase 2.6 · Energy and fatigue
+
+Restart seed 731 with automatic supplies on and let patrols run without
+orders. Select Raven and watch **Energy**. She first rests at tick 56, Atlas
+at 75 and Orion at 95. Routes and idle time also affect these timings.
+Click **Rest** after a survivor has moved to try an earlier break. Their
+marker shows **REST** and they sit upright until their energy is full.
+Energy gains during rest or idle ticks produce a gold glow and a rising ring.
+During simultaneous HP changes, the body shows the health color and the ring
+remains gold. With reduced motion enabled the ring stays at a fixed height.
+
+All survivors start with 100 energy. The [energy model](src/battle_world/energy.py)
+charges `distance × (3 − 0.15 × endurance)` for movement. Atlas spends 1.8
+points per unit. A diagonal costs him about 2.55 points across its partial steps.
+Controllers can read `observation.energy.level`, `.speed` and `.resting`.
+
+| State at the start of a tick | Effect |
+| --- | --- |
+| Above 25 energy and active | Travel up to 1 unit |
+| 25 energy or less and active | Travel up to 0.5 units |
+| No movement outside a rest break | Recover 2 points |
+| Exhausted at 0 or resting by request | Recover 10 points per tick until full |
+
+The survivor keeps their route and reserves the current step during a break.
+Movement can resume the tick after reaching 100. Hunger, thirst and health
+continue to change. Incapacitation takes priority over the resting pose and
+stops movement even at full energy. The clock shortcut only changes lighting.
+
+Arrival estimates include fatigue and automatic breaks on a clear route.
+New orders, extra breaks, injuries and blocked paths can change the outcome.
+See the [energy tests](tests/test_energy.py) for examples.

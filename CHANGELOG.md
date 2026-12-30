@@ -8,6 +8,20 @@ The dates below are implementation dates from Git history.
 
 ## Unreleased
 
+### Phase 2.6 · Energy and fatigue
+
+- **Added** · Survivors spend energy according to distance and endurance.
+  Controllers can read energy, rest status and movement speed.
+- **Changed** · At 25 energy or below, active survivors walk at half speed.
+  Exhaustion starts a seated break. Movement resumes after full recovery.
+  Arrival estimates include fatigue and automatic breaks.
+- **Added** · A dashboard energy meter, fatigue warning, Rest button and
+  upright sitting pose distinguish a break from incapacitation.
+- **Added** · Energy gains trigger a gold glow and rising ring. The ring
+  remains visible alongside healing and damage effects.
+- **Tested** · Endurance costs, interrupted diagonal steps, recovery during
+  injuries, manual rest, route resumption and arrival estimates.
+
 ### v1.0 roadmap expansion · Planned work
 
 - **Updated the [roadmap](ROADMAP.md)** with personality traits, food and water
@@ -19,7 +33,7 @@ The dates below are implementation dates from Git history.
   connects crafting and material experiments to engine-tested designs, memory,
   teaching and knowledge transfer between settlements.
 
-These changes document future work. Phase 2.5 remains the current preview.
+These changes document future work. The preview at the time of this update was Phase 2.5.
 
 ### Phase 2.5 · Hunger and thirst
 

@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from random import Random
 from typing import Protocol
 
+from .energy import Energy
 from .health import Health
 from .needs import Needs
 from .profiles import Profile
@@ -19,6 +20,7 @@ class Observation:
     minutes: int
     health: Health
     needs: Needs
+    energy: Energy
 
     @property
     def name(self) -> str:

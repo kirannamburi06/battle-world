@@ -4,6 +4,7 @@ from collections import deque
 from dataclasses import asdict, dataclass, field
 
 from .controllers import Controller, Observation
+from .energy import Energy
 from .health import MAX_HP, Health
 from .navigation import footprint
 from .needs import Needs
@@ -24,6 +25,7 @@ class Agent:
     manual: bool = False
     health: Health = field(default_factory=Health)
     needs: Needs = field(default_factory=Needs)
+    energy: Energy = field(default_factory=Energy)
 
     def advance_survival(self, tick: int, auto_supply: bool):
         self.needs = self.needs.advance(tick)
@@ -45,6 +47,7 @@ class Agent:
             minutes,
             self.health,
             self.needs,
+            self.energy,
         )
 
     def reserved(self) -> set[Position]:
@@ -57,11 +60,14 @@ class Agent:
         task = self.task
         if self.health.incapacitated:
             task = "Incapacitated"
+        elif self.energy.resting:
+            task = "Resting"
         elif self.manual:
             remaining = len(self.path)
             task = f"En route · {remaining} step{'s' if remaining != 1 else ''}"
         return dict(
             **asdict(self.profile),
+            energy=dict(**asdict(self.energy), speed=self.energy.speed),
             needs=dict(**asdict(self.needs), damage=self.needs.damage),
             health=dict(
                 **asdict(self.health),

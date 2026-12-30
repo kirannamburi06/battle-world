@@ -20,6 +20,7 @@ import {
   Activity,
   MountainSnow,
   Footprints,
+  Zap,
   Droplets,
   Utensils,
 } from "lucide-react";
@@ -29,6 +30,7 @@ import { mountWorld } from "./terrain";
 import "./style.css";
 
 type Agent = {
+  energy: { level: number; resting: boolean; speed: number };
   needs: { hunger: number; thirst: number; damage: number };
   health: {
     hp: number;
@@ -420,7 +422,10 @@ function Session({
                     color: colors[i],
                   }}
                 >
-                  <strong>{a.name}</strong>
+                  <strong>
+                    {a.name}
+                    {a.energy.resting && !a.health.incapacitated && " · REST"}
+                  </strong>
                 </button>
               ))}
             </div>
@@ -681,6 +686,9 @@ function Session({
                     {a.name} <span className="identity">{a.id}</span>
                   </h3>
                   <div>{a.task}</div>
+                  {a.energy.speed === 0.5 && !a.health.incapacitated && (
+                    <span className="needWarning">Fatigued · ½ speed</span>
+                  )}
                   {(a.needs.hunger >= 80 || a.needs.thirst >= 80) && (
                     <span className="needWarning">
                       {a.needs.hunger >= 80 ? "Hungry " : ""}
@@ -756,6 +764,28 @@ function Session({
               {selected === i && (
                 <>
                   <div className="needs">
+                    <div data-need="energy" data-high={a.energy.speed === 0.5}>
+                      <Zap size={14} />
+                      <span>Energy</span>
+                      <progress
+                        aria-label={a.name + " energy"}
+                        max={100}
+                        value={a.energy.level}
+                      />
+                      <b>{Math.ceil(a.energy.level)}%</b>
+                      <button
+                        title="Sit until energy is full, then resume the route"
+                        disabled={
+                          !online ||
+                          a.health.incapacitated ||
+                          a.energy.resting ||
+                          a.energy.level === 100
+                        }
+                        onClick={() => send("rest:" + a.id)}
+                      >
+                        Rest
+                      </button>
+                    </div>
                     {(["hunger", "thirst"] as const).map((need) => {
                       const food = need === "hunger";
                       const value = a.needs[need];

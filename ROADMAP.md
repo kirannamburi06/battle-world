@@ -4,9 +4,9 @@
 
 **Target release** · v1.0.0
 
-**Current milestone** · Phase 2.5 complete · hunger and thirst
+**Current milestone** · Phase 2.6 complete · energy and fatigue
 
-**Next** · Phase 2.6, energy and fatigue
+**Next** · Phase 2.7, sleep and recovery
 
 Battle World is a local-first simulation for studying how six survivors cooperate,
 compete and build communities in a damaged world. The engine enforces the rules.
@@ -48,7 +48,7 @@ demonstrates the new rule. Track completed steps here as they land.
 - [x] **2.3** Each survivor has strength, agility and endurance scores from 1 to 10. Controllers can read them and the dashboard displays them.
 - [x] **2.4** Track HP, apply test injuries and recover over time. Incapacitated survivors pause and resume their route. The dashboard shows health and recovery status. Survivors sit below 25 HP with pulsing red labels. Red and green flashes show damage and healing.
 - [x] **2.5** Track hunger and thirst each tick, warn at 80% and apply damage at 100%. The dashboard offers individual meals and water plus optional automatic supplies for all survivors.
-- [ ] **2.6** Connect movement and activity to energy and fatigue.
+- [x] **2.6** Charge energy by distance and endurance. Fatigued agents slow down and exhausted agents sit until rested. Display energy, allow manual rest and account for breaks in route estimates. Show energy gains with a gold pulse.
 - [ ] **2.7** Add sleep and recovery.
 - [ ] **2.8** Give each survivor an inventory.
 - [ ] **2.9** Introduce skills and abilities.

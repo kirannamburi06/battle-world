@@ -3,7 +3,7 @@
 from collections import deque
 from collections.abc import Callable
 from dataclasses import asdict
-from math import ceil, hypot
+from math import hypot
 from random import Random
 
 from .agent import Agent
@@ -128,7 +128,7 @@ class Preview:
         for step in agent.path:
             remaining += hypot(step.x - previous.x, step.y - previous.y)
             previous = step
-        ticks = ceil(remaining - 1e-10)
+        ticks = agent.energy.travel_ticks(remaining, agent.profile.physical.endurance)
         unit = "step" if len(agent.path) == 1 else "steps"
         self.notice = (
             f"{agent.name} · {len(agent.path)} {unit} · {remaining:.2f} units · "
@@ -147,13 +147,15 @@ class Preview:
             agent.motion.clear()
             agent.advance_survival(self.tick, self.auto_supply)
             # Keep the current edge reserved, including partial diagonal steps.
-            if agent.health.incapacitated:
+            endurance = agent.profile.physical.endurance
+            if agent.health.incapacitated or agent.energy.resting:
+                agent.energy = agent.energy.advance(0, endurance)
                 continue
             if not agent.path:
                 action = agent.controller.decide(agent.observe(self.tick, self.minutes))
                 self._plan(agent, action, others)
             path = agent.path
-            budget = 1.0
+            budget = agent.energy.speed
             while path and budget > 1e-10:
                 if not can_step(self.land, point, path[0], others):
                     goal = path[-1]
@@ -180,6 +182,8 @@ class Preview:
                     break
                 agent.progress = 0.0
                 point = agent.position = path.popleft()
+            traveled = agent.energy.speed - budget
+            agent.energy = agent.energy.advance(traveled, endurance)
             if not path and agent.manual:
                 agent.manual = False
                 self.notice = f"{agent.name} arrived at the marker"
@@ -200,11 +204,19 @@ class Preview:
         elif action == "toggle-supply":
             self.auto_supply = not self.auto_supply
             self.notice = "Automatic supplies " + ("on" if self.auto_supply else "off")
-        elif action.startswith(("eat:", "drink:", "injure:")):
+        elif action.startswith(("eat:", "drink:", "injure:", "rest:")):
             command, _, target = action.partition(":")
             agent = next((a for a in self.agents if a.profile.id == target), None)
             if agent is None:
                 self.notice = "Unknown survivor"
+                return
+            if command == "rest":
+                if agent.health.incapacitated:
+                    self.notice = f"{agent.name} is incapacitated"
+                    return
+                agent.energy = agent.energy.rest()
+                status = "Resting until full" if agent.energy.resting else "Full energy"
+                self.notice = f"{agent.name} · {status}"
                 return
             if command == "eat":
                 agent.needs = agent.needs.eat()
