@@ -12,6 +12,7 @@ from .needs import Needs
 from .profiles import Profile
 from .skills import Skills
 from .sleep import MAX_DEBT, Sleep
+from .vision import Vision
 from .world import Position
 
 
@@ -28,8 +29,15 @@ class Observation:
     sleep: Sleep
     inventory: Inventory
     skills: Skills
-    nearby: int = 0
-    unavailable: int = 0
+    vision: Vision
+
+    @property
+    def nearby(self) -> int:
+        return len(self.vision.contacts)
+
+    @property
+    def unavailable(self) -> int:
+        return sum(contact.status != "active" for contact in self.vision.contacts)
 
     @property
     def name(self) -> str:

@@ -12,6 +12,7 @@ from .needs import SUPPLY_AT, Needs
 from .profiles import Profile
 from .skills import Skills
 from .sleep import MAX_DEBT, Sleep
+from .vision import Vision
 from .world import Position
 
 
@@ -80,7 +81,7 @@ class Agent:
         return self.profile.name
 
     def observe(
-        self, tick: int, minutes: int, *, nearby: int = 0, unavailable: int = 0
+        self, tick: int, minutes: int, *, vision: Vision | None = None
     ) -> Observation:
         return Observation(
             self.profile,
@@ -94,8 +95,7 @@ class Agent:
             self.sleep,
             self.inventory,
             self.skills,
-            nearby,
-            unavailable,
+            vision or Vision(self.position),
         )
 
     def reserved(self) -> set[Position]:

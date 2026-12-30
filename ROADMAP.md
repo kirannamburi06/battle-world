@@ -4,9 +4,9 @@
 
 **Target release** · v1.0.0
 
-**Current milestone** · Phase 2.9 complete · skills and abilities
+**Current milestone** · Phase 2.10 complete · vision and perception
 
-**Next** · Phase 2.10, vision and perception
+**Next** · Phase 2.11, fog of war
 
 Battle World is a local-first simulation for studying how six survivors cooperate,
 compete and build communities in a damaged world. The engine enforces the rules.
@@ -52,7 +52,7 @@ demonstrates the new rule. Track completed steps here as they land.
 - [x] **2.7** Track sleep debt separately from energy. Let controllers choose sleep from current needs, darkness and nearby activity. Support manual naps, waking on damage, sleeping animations and route resumption.
 - [x] **2.8** Each survivor carries finite rations and water. Strength limits total weight. Show counts, weight and stock controls. Manual and automatic consumption share the same backpack.
 - [x] **2.9** Earn Navigation and Hauling XP through travel. Reduce walking energy costs and increase carrying capacity with practice. Show levels, bonuses and progress for each survivor.
-- [ ] **2.10** Limit observations by vision and perception.
+- [x] **2.10** Limit terrain and survivor observations by line of sight, daylight, energy and Navigation. Show the selected survivor’s view on the map.
 - [ ] **2.11** Display fog of war from each survivor’s perspective.
 - [ ] **2.12** Validate and execute actions through the simulation engine. Implement random and rule-based controllers as baselines.
 - [ ] **2.13** Improve models and animate survivor actions.

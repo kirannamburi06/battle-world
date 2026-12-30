@@ -412,3 +412,29 @@ test("skill levels follow the selected survivor and reset with the world", async
   await expect(panel.locator(".navigation .skillTitle b")).toHaveText("LV 0");
   await expect(panel.locator(".hauling .skillTitle b")).toHaveText("LV 0");
 });
+
+test("vision follows selection, light and wakefulness", async ({ page }) => {
+  await page.goto("http://127.0.0.1:8000");
+  await expect(page.locator(".marker")).toHaveCount(6, { timeout: 15000 });
+  await page.getByTitle("Pause", { exact: true }).click();
+  await expect(page.locator(".live")).toContainText("PAUSED");
+  const toggle = page.getByRole("button", { name: "Vision", exact: true });
+  await toggle.click();
+  const panel = page.locator(".visionReadout");
+  await expect(panel).toContainText("Atlas · Vision");
+  await expect(panel).toContainText("Range 24 tiles");
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: "test-results/vision.png", fullPage: true });
+  await page.getByTitle("Locate Echo").click();
+  await expect(panel).toContainText("Echo · Vision");
+  for (let i = 0; i < 2; i++)
+    await page.getByTitle("Advance lighting by six hours").click();
+  await expect(panel).toContainText("Range 12 tiles");
+  await page.getByTitle("Advance one tick and pause").click();
+  await page.getByRole("button", { name: "Sleep", exact: true }).click();
+  await expect(panel).toContainText("Sleeping · No sight");
+  await page.getByRole("button", { name: "Wake", exact: true }).click();
+  await expect(panel).toContainText("Range 12 tiles");
+  await toggle.click();
+  await expect(panel).toHaveCount(0);
+});

@@ -30,12 +30,16 @@ def test_night_patrol_overlaps_sleep_and_survivors_wake():
 
 
 def test_same_survivor_same_time_different_conditions():
-    atlas = Preview().agents[0]
-    obs = replace(atlas.observe(840, 1320, nearby=2), sleep=Sleep(840))
+    sim = Preview()
+    atlas = sim.agents[0]
+    view = sim.vision(atlas)
+    assert len(view.contacts) == 2
+    obs = replace(atlas.observe(840, 1320, vision=view), sleep=Sleep(840))
+    sleeping = tuple(replace(c, status="sleeping") for c in view.contacts)
     decide = atlas.controller.decide
     assert isinstance(decide(obs), TakeNap)
     for changed in (
-        replace(obs, unavailable=2),
+        replace(obs, vision=replace(view, contacts=sleeping)),
         replace(obs, sleep=Sleep(30)),
         replace(obs, needs=Needs(95, 90)),
     ):

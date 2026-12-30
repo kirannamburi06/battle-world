@@ -130,7 +130,7 @@ To experiment with a different controller in Python, pass
 `controller_factory(name, rng)` to `Preview`. The factory returns one controller
 per survivor and runs again on reset. See the [controller tests](tests/test_agents.py)
 for a survivor that waits while the others patrol. The dashboard still uses
-scripted patrols. Learning policies and vision are later milestones.
+scripted patrols. Learning policies are a later milestone.
 
 ## Phase 2.2 · Survivor profiles
 
@@ -286,15 +286,15 @@ The **Sleepy** meter shows accumulated sleep debt as a percentage of 18 hours.
   weighs sleep debt, physical fatigue, injury and darkness against hunger,
   thirst and the fraction of nearby survivors who cannot patrol. If others
   are asleep, resting or incapacitated, staying awake becomes more attractive.
-  The current neighborhood is a 32-tile radius without line-of-sight checks.
+  Only survivors currently in sight count as neighbors.
 - The scripted controller can propose `TakeNap()` between routes. Its weights
   are tuning choices. No names, assigned shifts or clock times determine who
   sleeps. At 18 hours the meter stops rising. The controller still chooses
   when to sleep. A +6h lighting change affects darkness without simulating
   six hours of debt or recovery.
 - To compare decisions on seed 731, leave automatic supplies on and patrols
-  uninterrupted. At 22:00 on day one Nova moves while Atlas sleeps. At
-  midnight Nova sleeps while Orion moves. These outcomes can change with
+  uninterrupted. At 22:00 on day one only Orion and Sage are awake.
+  At midnight Atlas is awake and can see Echo and Raven sleeping. These outcomes can change with
   different conditions. The policy does not guarantee an overnight watch.
 - Sleep pauses decisions and movement. Survivors keep their routes and reserve
   any unfinished step. New destinations can be queued during sleep. Hunger,
@@ -357,3 +357,26 @@ estimates account for Navigation improvements along the way.
 Controllers can inspect `observation.skills.navigation` and
 `observation.skills.hauling`. Each exposes `xp` and `level`. See
 [skill rules](src/battle_world/skills.py) and [tests](tests/test_skills.py).
+
+
+## Phase 2.10 · Vision and perception
+
+On seed 731, select Atlas and turn on **Vision** beside **Follow**. At 08:00
+the mint overlay covers 1,755 tiles. Atlas can see Nova and Raven. Switch
+survivors to compare their views. While paused, press **+6h** twice to reach
+20:00 and watch Atlas’s range drop from 24 tiles to 12.
+
+- Sight extends in all directions from the last tile reached. Each Navigation
+  level adds one tile to the base range of 24. Energy at or below 25% costs
+  four tiles. From 18:00 until 06:00, halve the result and round down.
+- The first obstacle on a sight line is visible. Cabins, trees, boulders
+  and high ground can hide tiles beyond them. Water lets you see across it.
+- Sleeping and incapacitated survivors cannot see. Awake survivors can
+  still see while resting.
+
+Controllers use `observation.vision.tile_at(position)` for visible terrain
+and `observation.vision.contacts` for visible survivors. Hidden tiles return
+`None`. The spectator still sees the whole map and A* still uses the full
+terrain for routing. Fog of war is planned for Phase 2.11.
+
+See the [vision rules](src/battle_world/vision.py) and [tests](tests/test_vision.py).

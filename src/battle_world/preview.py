@@ -12,6 +12,7 @@ from .inventory import Item
 from .landscape import BIOMES, CHUNK, DEFAULT_SEED, FEATURES, generate
 from .navigation import DIAGONAL, can_step, footprint, route
 from .profiles import Personality, PhysicalAttributes, Profile
+from .vision import perceive
 from .world import WORLD, Position
 
 ROSTER = [
@@ -168,25 +169,7 @@ class Preview:
                 agent.energy = agent.energy.advance(0, endurance)
                 continue
             if not agent.path:
-                neighbors = [
-                    other
-                    for other in self.agents
-                    if other is not agent
-                    and hypot(other.position.x - point.x, other.position.y - point.y)
-                    <= 32
-                ]
-                unavailable = sum(
-                    other.sleep.asleep
-                    or other.health.incapacitated
-                    or other.energy.resting
-                    for other in neighbors
-                )
-                obs = agent.observe(
-                    self.tick,
-                    self.minutes,
-                    nearby=len(neighbors),
-                    unavailable=unavailable,
-                )
+                obs = agent.observe(self.tick, self.minutes, vision=self.vision(agent))
                 action = agent.controller.decide(obs)
                 self._plan(agent, action, others)
                 if agent.sleep.asleep:
@@ -327,8 +310,13 @@ class Preview:
             others = set().union(*(a.reserved() for a in self.agents if a is not agent))
             self._plan(agent, MoveTo(goal), others, manual=True)
 
+    def vision(self, agent: Agent):
+        return perceive(self.land, agent, self.agents, self.minutes)
+
     def snapshot(self):
-        agents = [a.snapshot() for a in self.agents]
+        agents = [
+            a.snapshot() | {"vision": self.vision(a).snapshot()} for a in self.agents
+        ]
         return dict(
             world=asdict(WORLD),
             seed=self.land.seed,

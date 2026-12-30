@@ -8,6 +8,15 @@ The dates below are implementation dates from Git history.
 
 ## Unreleased
 
+### Phase 2.10 · Vision and perception
+
+- Give each controller a local view of terrain and survivors. Only visible
+  neighbors influence sleep decisions, so overnight patrols can change.
+- Block sight behind obstacles and high terrain. Adjust range for darkness,
+  low energy and Navigation skill. Sleep and incapacitation interrupt sight.
+- Add a **Vision** overlay with range, visible tile count and names in sight.
+  Switching survivors or changing the clock updates the view while paused.
+
 ### Phase 2.9 · Skills and abilities
 
 - **Added** · Survivors earn Navigation XP from distance traveled and Hauling

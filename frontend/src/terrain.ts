@@ -1,3 +1,4 @@
+import { visionOverlay, type Vision } from "./vision";
 import { survivor, type VisibleHealth } from "./survivor";
 import { skyline } from "./skyline";
 import { sampleTick, turnTowards } from "./motion";
@@ -37,6 +38,10 @@ export function mountWorld(
   sun.shadow.camera.updateProjectionMatrix();
   scene.add(sun, sun.target, ambient);
   const { land, flames, box, rock } = buildIsland(atlas, scene);
+  const overlay = visionOverlay(atlas);
+  scene.add(overlay.layer);
+  let showVision = false;
+  let latest: (Position & { vision: Vision })[] = [];
   const drift = skyline(scene, atlas);
   const height = (x: number, z: number) => atlas.ground(x, z);
   let phase = 0;
@@ -209,6 +214,7 @@ export function mountWorld(
     update(data: {
       world: Grid;
       agents: (Position & {
+        vision: Vision;
         motion: Position[];
         health: VisibleHealth;
         sleep: { asleep: boolean };
@@ -219,6 +225,8 @@ export function mountWorld(
       minutes: number;
       tick: number;
     }) {
+      latest = data.agents;
+      if (showVision) overlay.update(latest[selected]);
       daylight(data.minutes);
       running = data.running;
       // Injuries can arrive while paused, without advancing the tick.
@@ -251,9 +259,18 @@ export function mountWorld(
       lastTick = data.tick;
       start = performance.now();
     },
-    view(i: number, z: number, p: number[], yaw: number, follow: boolean) {
+    view(
+      i: number,
+      z: number,
+      p: number[],
+      yaw: number,
+      follow: boolean,
+      vision: boolean,
+    ) {
       following = follow;
       selected = i;
+      showVision = vision;
+      overlay.update(vision ? latest[i] : undefined);
       zoom = z;
       pan = p;
       angle = yaw;
@@ -268,6 +285,7 @@ export function mountWorld(
           if (o instanceof T.InstancedMesh) o.dispose();
         }
       });
+      overlay.dispose();
       sun.shadow.dispose();
       renderer.dispose();
       renderer.domElement.remove();

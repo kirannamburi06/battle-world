@@ -1,8 +1,10 @@
+import type { Vision } from "./vision";
 import { SkillPanel, type Skills } from "./Skills";
 import { Backpack, type Inventory } from "./Backpack";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Eye,
   Maximize,
   Minimize,
   RotateCw,
@@ -32,6 +34,7 @@ import { mountWorld } from "./terrain";
 import "./style.css";
 
 type Agent = {
+  vision: Vision;
   inventory: Inventory;
   skills: Skills;
   sleep: { debt: number; maximum: number; asleep: boolean };
@@ -133,6 +136,7 @@ function Session({
   const [problem, fail] = useState("");
   const [cinema, setCinema] = useState(false);
   const [expanded, expand] = useState(false);
+  const [showVision, setVision] = useState(false);
   const [follow, track] = useState(false);
   const [draft, setDraft] = useState(String(seed));
   const [frame, setFrame] = useState<Frame>(),
@@ -149,8 +153,16 @@ function Session({
   const [angle, turn] = useState(0);
   const world = useRef<ReturnType<typeof mountWorld> | null>(null);
   useEffect(
-    () => world.current?.view(selected, zoom, offset, angle, follow),
-    [selected, zoom, offset, angle, atlas, follow],
+    () =>
+      world.current?.view(
+        selected,
+        zoom,
+        offset,
+        angle,
+        follow,
+        showVision && !cinema,
+      ),
+    [selected, zoom, offset, angle, atlas, follow, showVision, cinema],
   );
   const [log, record] = useState<string[]>([]);
   const socket = useRef<WebSocket | null>(null),
@@ -639,6 +651,15 @@ function Session({
               {follow ? "Following " : "Follow "}
               {focused?.name}
             </button>
+            <button
+              aria-pressed={showVision}
+              className={showVision ? "visionOn" : ""}
+              onClick={() => setVision(!showVision)}
+              disabled={!focused}
+              title="Highlight visible tiles"
+            >
+              <Eye size={15} /> Vision
+            </button>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -665,6 +686,26 @@ function Session({
               <button>Generate</button>
             </form>
           </div>
+          {showVision && focused && (
+            <div className="visionReadout">
+              <b>{focused.name} · Vision</b>
+              {focused.vision.radius ? (
+                <>
+                  <span>Range {focused.vision.radius} tiles</span>
+                  <span>{focused.vision.count} visible tiles</span>
+                  <span>
+                    In sight ·{" "}
+                    {focused.vision.contacts.join(", ") || "No survivors"}
+                  </span>
+                </>
+              ) : (
+                <span>
+                  {focused.sleep.asleep ? "Sleeping" : "Incapacitated"} · No
+                  sight
+                </span>
+              )}
+            </div>
+          )}
           {frame?.notice && (
             <div className="notice">
               {frame.notice}
