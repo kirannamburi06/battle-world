@@ -134,7 +134,10 @@ class Preview:
             remaining += hypot(step.x - previous.x, step.y - previous.y)
             previous = step
         ticks = agent.energy.travel_ticks(
-            remaining, agent.profile.physical.endurance, agent.sleep
+            remaining,
+            agent.profile.physical.endurance,
+            agent.sleep,
+            agent.skills.navigation,
         )
         unit = "step" if len(agent.path) == 1 else "steps"
         self.notice = (
@@ -217,7 +220,7 @@ class Preview:
                 agent.progress = 0.0
                 point = agent.position = path.popleft()
             traveled = agent.energy.speed - budget
-            agent.energy = agent.energy.advance(traveled, endurance)
+            agent.finish_movement(traveled)
             if not path and agent.manual:
                 agent.manual = False
                 self.notice = f"{agent.name} arrived at the marker"

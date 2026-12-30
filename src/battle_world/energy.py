@@ -2,8 +2,10 @@
 
 from dataclasses import dataclass
 
+from .skills import SAVINGS_PER_LEVEL, Skill
 from .sleep import Sleep
 
+UNTRAINED = Skill()
 FULL = 100
 TIRED = 25
 IDLE_GAIN = 2
@@ -30,21 +32,33 @@ class Energy:
     def rest(self) -> "Energy":
         return Energy(self.level, True) if self.level < FULL else self
 
-    def advance(self, distance: float, endurance: int) -> "Energy":
+    def advance(
+        self, distance: float, endurance: int, navigation: Skill = UNTRAINED
+    ) -> "Energy":
         if distance == 0:
             gain = REST_GAIN if self.resting else IDLE_GAIN
             level = min(FULL, self.level + gain)
             return Energy(level, self.resting and level < FULL)
         if not 0 < distance <= self.speed:
             raise ValueError("Distance exceeds available movement")
-        cost = distance * (3 - 0.15 * endurance)
+        cost = (
+            distance
+            * (3 - 0.15 * endurance)
+            * (1 - navigation.level * SAVINGS_PER_LEVEL / 100)
+        )
         level = max(0, round(self.level - cost, 8))
         return Energy(level, level == 0)
 
     def sleeping_tick(self) -> "Energy":
         return Energy(min(FULL, self.level + REST_GAIN))
 
-    def travel_ticks(self, remaining: float, endurance: int, sleep: Sleep) -> int:
+    def travel_ticks(
+        self,
+        remaining: float,
+        endurance: int,
+        sleep: Sleep,
+        navigation: Skill = UNTRAINED,
+    ) -> int:
         """Include current sleep, rest and fatigue, assuming an unobstructed route."""
         state = self
         ticks = 0
@@ -56,6 +70,7 @@ class Energy:
                 state = state.sleeping_tick()
                 continue
             distance = min(remaining, state.speed)
-            state = state.advance(distance, endurance)
+            state = state.advance(distance, endurance, navigation)
+            navigation = navigation.earn(distance)
             remaining -= distance
         return ticks

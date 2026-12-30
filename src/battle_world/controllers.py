@@ -10,6 +10,7 @@ from .health import Health
 from .inventory import Inventory
 from .needs import Needs
 from .profiles import Profile
+from .skills import Skills
 from .sleep import MAX_DEBT, Sleep
 from .world import Position
 
@@ -26,6 +27,7 @@ class Observation:
     energy: Energy
     sleep: Sleep
     inventory: Inventory
+    skills: Skills
     nearby: int = 0
     unavailable: int = 0
 

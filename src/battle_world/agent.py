@@ -1,7 +1,7 @@
 """State owned by the simulation, never handed to a decision controller."""
 
 from collections import deque
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 
 from .controllers import Controller, Observation
 from .energy import Energy
@@ -10,6 +10,7 @@ from .inventory import Inventory, Item
 from .navigation import footprint
 from .needs import SUPPLY_AT, Needs
 from .profiles import Profile
+from .skills import Skills
 from .sleep import MAX_DEBT, Sleep
 from .world import Position
 
@@ -30,10 +31,28 @@ class Agent:
     energy: Energy = field(default_factory=Energy)
     sleep: Sleep = field(default_factory=Sleep)
 
+    skills: Skills = field(default_factory=Skills)
     inventory: Inventory = field(init=False)
 
     def __post_init__(self):
-        self.inventory = Inventory.starter(self.profile.physical.strength)
+        self.inventory = Inventory.starter(
+            self.profile.physical.strength, self.skills.extra_capacity
+        )
+
+    def finish_movement(self, distance: float):
+        """Charge this tick at the starting level, then credit actual distance."""
+        self.energy = self.energy.advance(
+            distance, self.profile.physical.endurance, self.skills.navigation
+        )
+        if not distance:
+            return
+        trained = self.skills.practice(distance, self.inventory.weight)
+        bonus = trained.extra_capacity - self.skills.extra_capacity
+        if bonus:
+            self.inventory = replace(
+                self.inventory, capacity=self.inventory.capacity + bonus
+            )
+        self.skills = trained
 
     def consume(self, item: Item) -> bool:
         """Both manual and automatic aid spend a portion only if it helps."""
@@ -74,6 +93,7 @@ class Agent:
             self.energy,
             self.sleep,
             self.inventory,
+            self.skills,
             nearby,
             unavailable,
         )
@@ -98,6 +118,7 @@ class Agent:
         return dict(
             **asdict(self.profile),
             inventory=self.inventory.snapshot(),
+            skills=self.skills.snapshot(),
             sleep=dict(**asdict(self.sleep), maximum=MAX_DEBT),
             energy=dict(**asdict(self.energy), speed=self.energy.speed),
             needs=dict(**asdict(self.needs), damage=self.needs.damage),

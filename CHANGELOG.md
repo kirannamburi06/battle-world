@@ -8,6 +8,18 @@ The dates below are implementation dates from Git history.
 
 ## Unreleased
 
+### Phase 2.9 · Skills and abilities
+
+- **Added** · Survivors earn Navigation XP from distance traveled and Hauling
+  XP from weight carried over that distance. Five levels grant up to 15% lower
+  walking energy costs and 2.5 kg more backpack capacity.
+- **Added** · Skill cards show progress and bonuses. World Events announces
+  level changes. Controllers can read each survivor's own experience and levels.
+- **Changed** · Route estimates include Navigation gains. Energy savings can
+  change the timing of rest, sleep and patrols on existing seeds.
+- **Tested** · XP limits, partial steps, empty packs, capacity changes,
+  mid-route level gains, skill display, reset and independent progression.
+
 ### Phase 2.8 · Survivor inventories
 
 - **Added** · Each survivor starts with seven rations and fourteen water bottles.

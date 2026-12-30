@@ -1,3 +1,4 @@
+import { SkillPanel, type Skills } from "./Skills";
 import { Backpack, type Inventory } from "./Backpack";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -32,6 +33,7 @@ import "./style.css";
 
 type Agent = {
   inventory: Inventory;
+  skills: Skills;
   sleep: { debt: number; maximum: number; asleep: boolean };
   energy: { level: number; resting: boolean; speed: number };
   needs: { hunger: number; thirst: number; damage: number };
@@ -178,6 +180,7 @@ function Session({
           seed,
       );
       socket.current = ws;
+      let previous: Frame | undefined;
       ws.onmessage = (e) => {
         if (done) return;
         const f: Frame = JSON.parse(e.data);
@@ -186,6 +189,26 @@ function Session({
           game = world.current = mountWorld(host.current!, colors, data);
           setAtlas(data);
         }
+        const promotions: string[] = [];
+        if (previous && f.tick > previous.tick) {
+          for (const a of f.agents) {
+            const before = previous.agents.find((old) => old.id === a.id);
+            for (const key of ["navigation", "hauling"] as const) {
+              const level = a.skills[key].level;
+              if (before && level > before.skills[key].level)
+                promotions.push(
+                  a.name +
+                    " · " +
+                    (key === "navigation" ? "Navigation" : "Hauling") +
+                    " level " +
+                    level,
+                );
+            }
+          }
+        }
+        previous = f;
+        if (promotions.length)
+          record((old) => [...promotions, ...old].slice(0, 3));
         game.update(f);
         setFrame(f);
         connect(true);
@@ -195,7 +218,7 @@ function Session({
           );
         else if (f.tick === 0)
           record(["Six survivors entered Pinefall · Seed " + seed]);
-        else if (f.tick % 6 === 0) {
+        else if (!promotions.length && f.tick % 6 === 0) {
           const a = f.agents[Math.floor(f.tick / 6) % 6];
           const message = a.name + " reached " + a.x + ", " + a.y;
           record((old) =>
@@ -653,6 +676,9 @@ function Session({
           {focused && (
             <Backpack survivor={focused} online={online} send={send} />
           )}{" "}
+          {focused && (
+            <SkillPanel name={focused.name} skills={focused.skills} />
+          )}
           <div className="feed">
             <h2>
               <Radio /> WORLD EVENTS

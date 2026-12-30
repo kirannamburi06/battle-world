@@ -384,3 +384,31 @@ test("a survivor can sleep, wake early and wake naturally", async ({
   await expect(label).not.toContainText("Zzz");
   await expect(sleep).toBeDisabled();
 });
+
+test("skill levels follow the selected survivor and reset with the world", async ({
+  page,
+}) => {
+  await page.goto("http://127.0.0.1:8000");
+  const panel = page.getByRole("region", { name: "Atlas skills" });
+  await expect(panel).toBeVisible({ timeout: 15000 });
+  await page.getByText("4×", { exact: true }).click();
+  await expect(panel.locator(".navigation .skillTitle b")).toHaveText("LV 1", {
+    timeout: 22000,
+  });
+  await expect(panel.locator(".navigation")).toContainText(
+    "3% less walking energy",
+  );
+  await expect(panel.locator(".hauling")).toContainText("+0.5 kg capacity", {
+    timeout: 10000,
+  });
+  await page.getByTitle("Pause", { exact: true }).click();
+  await expect(
+    page.getByRole("progressbar", { name: "Atlas carried weight" }),
+  ).toHaveAttribute("max", "17500");
+  await page.screenshot({ path: "test-results/skills.png", fullPage: true });
+  await page.locator(".row").nth(1).click();
+  await expect(page.getByRole("region", { name: "Nova skills" })).toBeVisible();
+  await page.getByTitle("Restart preview").click();
+  await expect(panel.locator(".navigation .skillTitle b")).toHaveText("LV 0");
+  await expect(panel.locator(".hauling .skillTitle b")).toHaveText("LV 0");
+});

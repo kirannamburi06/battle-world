@@ -27,8 +27,8 @@ class Inventory:
             raise ValueError("Backpack capacity exceeded")
 
     @classmethod
-    def starter(cls, strength: int) -> "Inventory":
-        return cls(capacity=(8 + strength) * 1000, ration=7, water=14)
+    def starter(cls, strength: int, extra_capacity: int = 0) -> "Inventory":
+        return cls(capacity=(8 + strength) * 1000 + extra_capacity, ration=7, water=14)
 
     @property
     def weight(self) -> int:

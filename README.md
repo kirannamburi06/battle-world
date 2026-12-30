@@ -177,7 +177,7 @@ controller can read `observation.profile.physical.endurance`. The dashboard
 receives a copy in each survivor's `physical` field.
 
 These are fixed base scores. They stay the same across resets and seeds.
-Endurance now affects the energy spent walking. Strength sets backpack
+Endurance now affects the energy spent walking. Strength sets base backpack
 capacity. Agility remains available for future actions.
 
 ## Phase 2.4 · Health, damage and recovery
@@ -241,8 +241,8 @@ and [the survival tests](tests/test_needs.py). Controllers can read
 ## Phase 2.6 · Energy and fatigue
 
 Restart seed 731 with automatic supplies on and let patrols run without
-orders. Select Raven and watch **Energy**. She first rests at tick 56, Atlas
-at 75 and Orion at 95. Routes and idle time also affect these timings.
+orders. Select Raven and watch **Energy**. She first rests at tick 58, Atlas
+at 77 and Orion at 97. Routes and idle time also affect these timings.
 Click **Rest** after a survivor has moved to try an earlier break. Their
 marker shows **REST** and they sit upright until their energy is full.
 Energy gains during rest or idle ticks produce a gold glow and a rising ring.
@@ -250,7 +250,8 @@ During simultaneous HP changes, the body shows the health color and the ring
 remains gold. With reduced motion enabled the ring stays at a fixed height.
 
 All survivors start with 100 energy. The [energy model](src/battle_world/energy.py)
-charges `distance × (3 − 0.15 × endurance)` for movement. Atlas spends 1.8
+charges `distance × (3 − 0.15 × endurance)` before Navigation discounts.
+At level 0 Atlas spends 1.8
 points per unit. A diagonal costs him about 2.55 points across its partial steps.
 Controllers can read `observation.energy.level`, `.speed` and `.resting`.
 
@@ -292,8 +293,8 @@ The **Sleepy** meter shows accumulated sleep debt as a percentage of 18 hours.
   when to sleep. A +6h lighting change affects darkness without simulating
   six hours of debt or recovery.
 - To compare decisions on seed 731, leave automatic supplies on and patrols
-  uninterrupted. At 22:00 on day one Raven moves while Atlas sleeps. At
-  midnight Raven sleeps while Nova moves. These outcomes can change with
+  uninterrupted. At 22:00 on day one Nova moves while Atlas sleeps. At
+  midnight Nova sleeps while Orion moves. These outcomes can change with
   different conditions. The policy does not guarantee an overnight watch.
 - Sleep pauses decisions and movement. Survivors keep their routes and reserve
   any unfinished step. New destinations can be queued during sleep. Hunger,
@@ -308,7 +309,7 @@ Controllers can read `observation.sleep.debt` and `observation.sleep.asleep`.
 
 Select a survivor and look below the map. Each starts with 7 rations at
 250 g each and 14 bottles of water at 500 g each, for a load of 8.75 kg.
-The limit in kilograms is `8 + strength`. Atlas can carry 17 kg and Nova
+The starting limit in kilograms is `8 + strength`. Atlas can carry 17 kg and Nova
 can carry 12 kg. The simulation uses integer grams for all weight checks.
 
 - **Eat** spends a ration and **Drink** spends a bottle. Each removes up to
@@ -329,3 +330,30 @@ starts costing HP. Add water to a survivor's pack and step once to help them.
 Controllers receive a read-only `observation.inventory` with item counts,
 weight and capacity. See [Inventory](src/battle_world/inventory.py) and the
 [inventory tests](tests/test_inventory.py).
+
+
+## Phase 2.9 · Skills and abilities
+
+Select Atlas on seed 731 and run at 4× without issuing orders. Watch the
+skill cards below the backpack. Atlas reaches Navigation level 1 at tick 29
+and Hauling level 1 at tick 33. His load stays at 8.75 kg while capacity
+increases from 17 to 17.5 kg. World Events records level changes.
+
+| Skill | XP earned while moving | Benefit per level | Level 5 benefit |
+| --- | --- | --- | --- |
+| Navigation | 1 XP per unit traveled | 3% less walking energy | 15% less |
+| Hauling | Distance × load in kg ÷ 10 | 0.5 kg more capacity | 2.5 kg more |
+
+Each skill starts at level 0. Levels 1 through 5 require 25, 75, 150, 250
+and 375 total XP. The number on a card shows cumulative XP toward the next
+threshold. The bar shows progress within the current level. Reset clears XP.
+
+Patrols and manual routes both count, including partial diagonal steps.
+Waiting, sleeping, adjusting stock and planning a route earn no XP. An
+empty backpack earns no Hauling XP. The engine charges energy using the
+level at the start of the tick, then grants XP for distance covered. Route
+estimates account for Navigation improvements along the way.
+
+Controllers can inspect `observation.skills.navigation` and
+`observation.skills.hauling`. Each exposes `xp` and `level`. See
+[skill rules](src/battle_world/skills.py) and [tests](tests/test_skills.py).
