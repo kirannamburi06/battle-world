@@ -7,7 +7,18 @@ from math import hypot
 from random import Random
 
 from .agent import Agent
-from .controllers import Controller, MoveTo, PatrolController, TakeNap, Wait
+from .controllers import (
+    POLICIES,
+    Action,
+    Consume,
+    Controller,
+    MoveTo,
+    PatrolController,
+    Rest,
+    TakeNap,
+    Wait,
+    Wake,
+)
 from .inventory import Item
 from .landscape import BIOMES, CHUNK, DEFAULT_SEED, FEATURES, generate
 from .navigation import DIAGONAL, can_step, footprint, route
@@ -95,40 +106,73 @@ class Preview:
     def positions(self):
         return [agent.position for agent in self.agents]
 
-    def _plan(
+    def execute(self, agent: Agent, action: Action, *, manual=False, others=None):
+        """Recheck live state. Controller proposals carry no mutable agent objects."""
+        result = self._apply(agent, action, manual, others)
+        agent.decision = result
+        if manual:
+            self.notice = f"{agent.name} · {result}"
+
+    def _apply(
+        self, agent: Agent, action: Action, manual: bool, others: set[Position] | None
+    ) -> str:
+        if isinstance(action, Wake):
+            agent.sleep = agent.sleep.wake()
+            return "Awake"
+        # Manual supplies are a spectator intervention even for a fallen survivor.
+        if isinstance(action, Consume) and (
+            manual or not (agent.health.incapacitated or agent.sleep.asleep)
+        ):
+            item = action.item
+            if not isinstance(item, Item):
+                return "Unknown supply"
+            if not agent.inventory.count(item):
+                return f"No {item.value} left"
+            if not agent.consume(item):
+                return "Already satisfied"
+            return f"{item.value.title()} × {agent.inventory.count(item)} left"
+        if isinstance(action, TakeNap):
+            if agent.health.incapacitated or agent.needs.damage:
+                return "needs care before sleeping"
+            agent.sleep = agent.sleep.nap()
+            return "Sleeping" if agent.sleep.asleep else "Fully rested"
+        if agent.health.incapacitated:
+            return "is incapacitated"
+        if agent.sleep.asleep and not (manual and isinstance(action, MoveTo)):
+            return "is sleeping"
+        if isinstance(action, Rest):
+            agent.energy = agent.energy.rest()
+            return "Resting until full" if agent.energy.resting else "Full energy"
+        if isinstance(action, Wait):
+            return "Waiting"
+        if not isinstance(action, MoveTo) or not isinstance(
+            action.destination, Position
+        ):
+            return "Invalid action"
+        if others is None:
+            others = set().union(*(a.reserved() for a in self.agents if a is not agent))
+        return self._route(agent, action, others, manual=manual)
+
+    def _route(
         self,
         agent: Agent,
-        action: MoveTo | Wait | TakeNap,
+        action: MoveTo,
         others: set[Position],
         *,
         manual=False,
     ):
-        """The engine validates requests from both controllers and the player."""
-        if isinstance(action, TakeNap):
-            if not agent.health.incapacitated and not agent.needs.damage:
-                agent.sleep = agent.sleep.nap()
-            return
-        if isinstance(action, Wait):
-            return
-        if not isinstance(action, MoveTo) or not isinstance(
-            action.destination, Position
-        ):
-            return
         # A redirect finishes the in-flight edge before taking the new route.
         prefix = [agent.path[0]] if agent.progress else []
         origin = prefix[0] if prefix else agent.position
         path = route(self.land, origin, action.destination, others)
         if path is None:
-            if manual:
-                self.notice = "No walkable route to that location"
-            return
+            return "No walkable route to that location"
         agent.path = deque(prefix + path)
         agent.manual = manual and bool(agent.path)
-        if not manual:
-            return
         if not agent.path:
-            self.notice = "Already there"
-            return
+            return "Already there"
+        if not manual:
+            return f"Walk to {action.destination.x}, {action.destination.y}"
         remaining = -agent.progress
         previous = agent.position
         for step in agent.path:
@@ -141,8 +185,8 @@ class Preview:
             agent.skills.navigation,
         )
         unit = "step" if len(agent.path) == 1 else "steps"
-        self.notice = (
-            f"{agent.name} · {len(agent.path)} {unit} · {remaining:.2f} units · "
+        return (
+            f"{len(agent.path)} {unit} · {remaining:.2f} units · "
             f"ETA {ticks} tick{'s' if ticks != 1 else ''}"
         )
 
@@ -171,8 +215,8 @@ class Preview:
             if not agent.path:
                 obs = agent.observe(self.tick, self.minutes, vision=self.vision(agent))
                 action = agent.controller.decide(obs)
-                self._plan(agent, action, others)
-                if agent.sleep.asleep:
+                self.execute(agent, action, others=others)
+                if agent.sleep.asleep or agent.energy.resting:
                     continue
             path = agent.path
             budget = agent.energy.speed
@@ -224,6 +268,21 @@ class Preview:
         elif action == "toggle-supply":
             self.auto_supply = not self.auto_supply
             self.notice = "Automatic supplies " + ("on" if self.auto_supply else "off")
+        elif action.startswith("policy:"):
+            _, _, payload = action.partition(":")
+            target, _, value = payload.partition(",")
+            agent = next((a for a in self.agents if a.profile.id == target), None)
+            if agent is None:
+                self.notice = "Unknown survivor"
+                return
+            if value not in POLICIES:
+                self.notice = "Unknown controller"
+                return
+            if value != agent.controller.label:
+                rng = Random(f"{self.land.seed}:{target}:{value}:{self.tick}")
+                agent.controller = POLICIES[value](rng)
+                agent.decision = f"{value} selected"
+            self.notice = f"{agent.name} · {value} on next decision"
         elif action.startswith(("pack:", "unpack:")):
             command, _, payload = action.partition(":")
             target, _, kind = payload.partition(",")
@@ -250,40 +309,15 @@ class Preview:
             if agent is None:
                 self.notice = "Unknown survivor"
                 return
-            if command == "wake":
-                agent.sleep = agent.sleep.wake()
-                self.notice = f"{agent.name} · Awake"
-                return
-            if command == "sleep":
-                if agent.health.incapacitated or agent.needs.damage:
-                    self.notice = f"{agent.name} needs care before sleeping"
-                    return
-                agent.sleep = agent.sleep.nap()
-                status = "Sleeping" if agent.sleep.asleep else "Fully rested"
-                self.notice = f"{agent.name} · {status}"
-                return
-            if command == "rest":
-                if agent.sleep.asleep:
-                    self.notice = f"{agent.name} is sleeping"
-                    return
-                if agent.health.incapacitated:
-                    self.notice = f"{agent.name} is incapacitated"
-                    return
-                agent.energy = agent.energy.rest()
-                status = "Resting until full" if agent.energy.resting else "Full energy"
-                self.notice = f"{agent.name} · {status}"
-                return
-            if command in ("eat", "drink"):
-                item = Item.RATION if command == "eat" else Item.WATER
-                if not agent.inventory.count(item):
-                    self.notice = f"{agent.name} · No {item.value} left"
-                elif not agent.consume(item):
-                    self.notice = f"{agent.name} · Already satisfied"
-                else:
-                    remaining = agent.inventory.count(item)
-                    self.notice = (
-                        f"{agent.name} · {item.value.title()} × {remaining} left"
-                    )
+            if command != "injure":
+                proposals = {
+                    "wake": Wake(),
+                    "sleep": TakeNap(),
+                    "rest": Rest(),
+                    "eat": Consume(Item.RATION),
+                    "drink": Consume(Item.WATER),
+                }
+                self.execute(agent, proposals[command], manual=True)
                 return
             before = agent.health.hp
             agent.health = agent.health.damage(25)
@@ -304,11 +338,7 @@ class Preview:
             except (ValueError, TypeError, IndexError, StopIteration):
                 self.notice = "Invalid destination"
                 return
-            if agent.health.incapacitated:
-                self.notice = f"{agent.name} is incapacitated"
-                return
-            others = set().union(*(a.reserved() for a in self.agents if a is not agent))
-            self._plan(agent, MoveTo(goal), others, manual=True)
+            self.execute(agent, MoveTo(goal), manual=True)
 
     def vision(self, agent: Agent):
         return perceive(self.land, agent, self.agents, self.minutes)

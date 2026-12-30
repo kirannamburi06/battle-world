@@ -27,6 +27,14 @@ class Agent:
     progress: float = 0.0
     motion: list[dict[str, float]] = field(default_factory=list)
     manual: bool = False
+    decision: str = "Ready"
+    gesture: str = ""
+    sequence: int = 0
+
+    def signal(self, gesture: str):
+        self.sequence += 1
+        self.gesture = gesture
+
     health: Health = field(default_factory=Health)
     needs: Needs = field(default_factory=Needs)
     energy: Energy = field(default_factory=Energy)
@@ -64,6 +72,8 @@ class Agent:
             return False
         self.inventory = self.inventory.remove(item)
         self.needs = updated
+        self.signal("eat" if item is Item.RATION else "drink")
+        self.decision = "Ate a ration" if item is Item.RATION else "Drank water"
         return True
 
     def advance_survival(self, tick: int, auto_supply: bool):
@@ -115,8 +125,14 @@ class Agent:
         elif self.manual:
             remaining = len(self.path)
             task = f"En route · {remaining} step{'s' if remaining != 1 else ''}"
+        elif self.controller.label != "Patrol":
+            task = "Walking" if self.path else self.decision
         return dict(
             **asdict(self.profile),
+            policy=self.controller.label,
+            decision=self.decision,
+            gesture=self.gesture,
+            sequence=self.sequence,
             inventory=self.inventory.snapshot(),
             skills=self.skills.snapshot(),
             sleep=dict(**asdict(self.sleep), maximum=MAX_DEBT),

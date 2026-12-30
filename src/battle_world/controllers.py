@@ -7,8 +7,9 @@ from typing import Protocol
 
 from .energy import Energy
 from .health import Health
-from .inventory import Inventory
-from .needs import Needs
+from .inventory import Inventory, Item
+from .navigation import DIRECTIONS
+from .needs import SUPPLY_AT, Needs
 from .profiles import Profile
 from .skills import Skills
 from .sleep import MAX_DEBT, Sleep
@@ -59,10 +60,28 @@ class TakeNap:
     """Request sleep instead of choosing another destination."""
 
 
+@dataclass(frozen=True, slots=True)
+class Rest:
+    pass
+
+
+@dataclass(frozen=True, slots=True)
+class Wake:
+    pass
+
+
+@dataclass(frozen=True, slots=True)
+class Consume:
+    item: Item
+
+
+type Action = MoveTo | Wait | TakeNap | Rest | Wake | Consume
+
+
 class Controller(Protocol):
     label: str
 
-    def decide(self, observation: Observation) -> MoveTo | Wait | TakeNap: ...
+    def decide(self, observation: Observation) -> Action: ...
 
 
 @dataclass(slots=True)
@@ -100,3 +119,55 @@ class PatrolController:
         )
         patrol_value = 0.84 + 0.42 * coverage_gap + 0.35 * urgency**4
         return sleep_value > patrol_value
+
+
+def open_neighbors(obs: Observation, center: Position):
+    occupied = {c.position for c in obs.vision.contacts}
+    for dx, dy in DIRECTIONS:
+        p = Position(center.x + dx, center.y + dy)
+        tile = obs.vision.tile_at(p)
+        if tile and not tile.blocked and p not in occupied and p != obs.position:
+            yield p
+
+
+@dataclass(slots=True)
+class RandomController:
+    """Sample local choices without ranking their survival value."""
+
+    rng: Random
+    label = "Random"
+
+    def decide(self, observation: Observation) -> Action:
+        o = observation
+        options: list[Action] = [Wait()]
+        options.extend(MoveTo(p) for p in open_neighbors(o, o.position))
+        if o.energy.level < 100:
+            options.append(Rest())
+        if o.sleep.debt and not o.needs.damage:
+            options.append(TakeNap())
+        for item, need in [(Item.WATER, o.needs.thirst), (Item.RATION, o.needs.hunger)]:
+            if need and o.inventory.count(item):
+                options.append(Consume(item))
+        return self.rng.choice(options)
+
+
+@dataclass(slots=True)
+class RuleController(PatrolController):
+    """Prioritize personal needs and energy before patrols."""
+
+    label = "Rules"
+
+    def decide(self, observation: Observation) -> Action:
+        o = observation
+        threshold = SUPPLY_AT
+        for item, need in [(Item.WATER, o.needs.thirst), (Item.RATION, o.needs.hunger)]:
+            if need >= threshold and o.inventory.count(item):
+                return Consume(item)
+        if o.energy.level <= 25:
+            return Rest()
+        return PatrolController.decide(self, o)
+
+
+POLICIES = {
+    cls.label: cls for cls in (PatrolController, RandomController, RuleController)
+}
