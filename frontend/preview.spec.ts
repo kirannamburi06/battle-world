@@ -71,7 +71,15 @@ test("live preview controls", async ({ page }) => {
     position: { x: area.width * 0.34, y: area.height * 0.65 },
   });
   await expect(page.getByRole("button", { name: "Send Atlas" })).toBeEnabled();
+  await expect(page.locator(".controller")).toHaveText("Patrol");
+  const destination = await page.locator("output").innerText();
   await page.getByRole("button", { name: "Send Atlas" }).click();
+  await expect(page.locator(".controller")).toHaveText("Manual");
+  await expect(page.locator(".destination")).toHaveText(destination);
+  await page.screenshot({
+    path: "test-results/controller.png",
+    fullPage: true,
+  });
   await expect(page.locator(".notice")).toContainText("steps");
   await page.getByTitle("Advance lighting by six hours").click();
   await expect(page.locator(".clock")).toContainText("14:");

@@ -4,9 +4,9 @@
 
 **Target release** · v1.0.0
 
-**Current milestone** · Phase 1 complete through 1.16 · eight-way navigation
+**Current milestone** · Phase 2.1 complete · agent state and controller interface
 
-**Next** · Phase 2.1, agent architecture and data models
+**Next** · Phase 2.2, stable identities and individual personalities
 
 Battle World is a local-first simulation for studying how six survivors cooperate,
 compete and build communities in a damaged world. The engine enforces the rules.
@@ -41,7 +41,7 @@ starting terrain for a given generator version. Reloading loses progress.
 Each step should have a visible effect in the dashboard or a test that
 demonstrates the new rule. Track completed steps here as they land.
 
-- [ ] **2.1** Define the agent model and separate agent state from the preview loop. Define a common interface that takes a survivor’s observations and returns a proposed action.
+- [x] **2.1** Each survivor owns its state. A controller receives a read-only observation and proposes movement or waiting. The engine validates routes and the dashboard shows the current controller and destination.
 - [ ] **2.2** Assign stable identities and individual personalities.
 - [ ] **2.3** Define physical attributes and valid ranges.
 - [ ] **2.4** Implement health, damage and recovery rules.

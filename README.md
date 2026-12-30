@@ -110,3 +110,24 @@ returns a message. After arrival the scripted patrol resumes.
 Run `uv run pytest -q` for generator, pathfinding and WebSocket checks.
 With the built server running on port 8000, run `npm.cmd test` inside
 `frontend` to exercise Edge at desktop and mobile widths.
+
+
+## Phase 2.1 · How a survivor chooses a destination
+
+Select a survivor, pause and send them to another walkable tile. The card
+switches from **Patrol** to **Manual** and shows the destination. Resume or
+step until arrival. The next time the survivor needs a route, patrol resumes.
+
+- [Agent](src/battle_world/agent.py) keeps one survivor's state together.
+- [Controller](src/battle_world/controllers.py) defines `decide(observation)`.
+  The observation contains the survivor's name, last position, home, tick and
+  simulated minutes. The controller proposes `MoveTo(destination)` or `Wait()`.
+- [Preview](src/battle_world/preview.py) asks for a decision when the route is
+  empty. It checks the proposal against the map and reservations before moving.
+  A manual order goes through the same routing checks.
+
+To experiment with a different controller in Python, pass
+`controller_factory(name, rng)` to `Preview`. The factory returns one controller
+per survivor and runs again on reset. See the [controller tests](tests/test_agents.py)
+for a survivor that waits while the others patrol. The dashboard still uses
+scripted patrols. Learning policies, personalities and vision are later milestones.

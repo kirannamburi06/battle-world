@@ -27,6 +27,8 @@ import { mountWorld } from "./terrain";
 import "./style.css";
 
 type Agent = {
+  controller: string;
+  destination: Position | null;
   motion: Position[];
   name: string;
   x: number;
@@ -639,12 +641,25 @@ function Session({
               </div>
               <ChevronRight size={16} color={colors[i]} />
               {i === selected && (
-                <div className="detail">
-                  <Activity size={15} /> LAST TILE{" "}
-                  <b>
-                    X {a.x} · Y {a.y}
-                  </b>
-                </div>
+                <>
+                  <div className="detail">
+                    CONTROLLER <b className="controller">{a.controller}</b>
+                  </div>
+                  <div className="detail">
+                    <Activity size={15} /> LAST TILE{" "}
+                    <b>
+                      X {a.x} · Y {a.y}
+                    </b>
+                  </div>
+                  <div className="detail">
+                    DESTINATION{" "}
+                    <b className="destination">
+                      {a.destination
+                        ? `X ${a.destination.x} · Y ${a.destination.y}`
+                        : "—"}
+                    </b>
+                  </div>
+                </>
               )}
             </button>
           ))}

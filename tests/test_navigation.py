@@ -61,32 +61,38 @@ def test_smoothing_tracks_the_line_and_preserves_detours():
 def test_partial_diagonal_and_midstep_redirect():
     sim = Preview()
     sim.land = arena()
-    sim.positions = [P(1, 1)] + [P(i, 11) for i in range(5)]
-    sim.homes = sim.positions.copy()
+    for agent, point in zip(
+        sim.agents, [P(1, 1)] + [P(i, 11) for i in range(5)], strict=True
+    ):
+        agent.position = agent.home = point
     for i in range(1, 6):
-        sim.paths[i].append(P(i, 10))
+        sim.agents[i].path.append(P(i, 10))
     sim.command("goto:0,4,4")
     sim.advance()
     assert sim.positions[0] == P(1, 1)
-    assert sim.progress[0] == pytest.approx(1)
-    assert sim.motion[0][-1]["x"] == pytest.approx(1 + 1 / DIAGONAL)
+    assert sim.agents[0].progress == pytest.approx(1)
+    assert sim.agents[0].motion[-1]["x"] == pytest.approx(1 + 1 / DIAGONAL)
     sim.command("goto:0,3,2")
     sim.advance()
     assert sim.positions[0] == P(2, 2)
-    assert sim.progress[0] == pytest.approx(2 - DIAGONAL)
+    assert sim.agents[0].progress == pytest.approx(2 - DIAGONAL)
     sim.advance()
-    assert sim.positions[0] == P(3, 2) and sim.progress[0] == 0
+    assert sim.positions[0] == P(3, 2) and sim.agents[0].progress == 0
 
 
 def test_crossing_edges_are_reserved():
     sim = Preview()
     sim.land = arena()
-    sim.positions = [P(2, 2), P(4, 3), P(1, 10), P(3, 10), P(5, 10), P(7, 10)]
-    sim.homes = sim.positions.copy()
-    sim.paths[0].append(P(3, 3))
-    sim.paths[1].append(P(3, 3))
+    for agent, point in zip(
+        sim.agents,
+        [P(2, 2), P(4, 3), P(1, 10), P(3, 10), P(5, 10), P(7, 10)],
+        strict=True,
+    ):
+        agent.position = agent.home = point
+    sim.agents[0].path.append(P(3, 3))
+    sim.agents[1].path.append(P(3, 3))
     sim.advance()
-    assert sim.progress[0] > 0 and sim.positions[1] == P(4, 3)
+    assert sim.agents[0].progress > 0 and sim.positions[1] == P(4, 3)
     sim.command("goto:1,3,2")
     assert "No walkable" in sim.notice
     sim.advance()
@@ -141,11 +147,11 @@ def test_pinefall_diagonal_time_and_distance():
     previous = (244, 256)
     for tick in range(1, 7):
         sim.advance()
-        current = sim.motion[0][-1]
+        current = sim.agents[0].motion[-1]
         x, y = current["x"], current["y"]
         assert hypot(x - previous[0], y - previous[1]) == pytest.approx(
             min(1, 4 * DIAGONAL - (tick - 1))
         )
-        assert (0 in sim.manual) == (tick < 6)
+        assert (sim.agents[0].manual) == (tick < 6)
         previous = x, y
     assert sim.positions[0] == P(240, 252)

@@ -8,6 +8,15 @@ The dates below are implementation dates from Git history.
 
 ## Unreleased
 
+### Phase 2.1 · Agent model and controllers
+
+- **Changed** · Each survivor has a separate agent record for its position, home,
+  task, route and movement progress. Seeded patrols use a common controller
+  interface that accepts an observation and proposes a destination or a wait.
+- **Added** · The selected survivor shows the active controller, last tile and
+  destination. A manual route temporarily overrides patrol. When it ends,
+  the configured controller takes over again.
+
 ### Phase 1.16 · Advanced movement
 
 - **Changed** · Patrols and manual routes use eight-way A* with octile distance.

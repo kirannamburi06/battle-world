@@ -617,3 +617,11 @@ body:has(.cinema) {
     linear-gradient(180deg, #fbd1b852, transparent 20%);
   mix-blend-mode: screen;
 }
+.detail + .detail {
+  border: 0;
+  padding-top: 0;
+  color: #d2d6cd;
+}
+.controller {
+  text-transform: uppercase;
+}
