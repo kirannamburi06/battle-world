@@ -31,6 +31,12 @@ test("live preview controls", async ({ page }) => {
   await expect(page.locator(".selected .detail").first()).toContainText(
     "10/10",
   );
+  const scores = page.locator(".selected .physical > span");
+  await expect(scores).toHaveText([
+    "strength4/10",
+    "agility10/10",
+    "endurance7/10",
+  ]);
   await page.getByText("4×").click();
   await expect(page.locator(".active")).toHaveText("4×");
   await page.getByTitle("Zoom in").click();
@@ -78,6 +84,11 @@ test("live preview controls", async ({ page }) => {
   await expect(page.locator(".controller")).toHaveText("Patrol");
   await expect(page.locator(".selected .identity")).toHaveText("BW-001");
   await expect(page.locator(".selected .detail").first()).toContainText("5/10");
+  await expect(scores).toHaveText([
+    "strength9/10",
+    "agility4/10",
+    "endurance8/10",
+  ]);
   const destination = await page.locator("output").innerText();
   await page.getByRole("button", { name: "Send Atlas" }).click();
   await expect(page.locator(".controller")).toHaveText("Manual");

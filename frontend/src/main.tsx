@@ -28,6 +28,7 @@ import "./style.css";
 
 type Agent = {
   id: string;
+  physical: { strength: number; agility: number; endurance: number };
   personality: { curiosity: number; caution: number };
   controller: string;
   destination: Position | null;
@@ -666,6 +667,19 @@ function Session({
                     </span>
                     <b>{a.personality.caution}/10</b>
                   </div>
+                  <span className="physical">
+                    {(["strength", "agility", "endurance"] as const).map(
+                      (stat) => (
+                        <span key={stat}>
+                          {stat}
+                          <strong>
+                            {a.physical[stat]}
+                            <small>/10</small>
+                          </strong>
+                        </span>
+                      ),
+                    )}
+                  </span>
                   <div className="detail">
                     CONTROLLER <b className="controller">{a.controller}</b>
                   </div>

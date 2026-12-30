@@ -5,7 +5,7 @@ import pytest
 
 from battle_world.controllers import MoveTo, PatrolController, Wait
 from battle_world.preview import Preview
-from battle_world.profiles import Personality
+from battle_world.profiles import Personality, PhysicalAttributes
 from battle_world.world import Position
 
 
@@ -152,3 +152,39 @@ def test_traits_change_proposals_for_same_draws():
     assert reach(proposals(1, 1)) == 3
     assert reach(proposals(10, 1)) == 12
     assert proposals(5, 10).count(Wait()) > proposals(5, 1).count(Wait())
+
+
+@pytest.mark.parametrize("field", ["strength", "agility", "endurance"])
+@pytest.mark.parametrize("bad", [0, 11, True, 5.5, "7"])
+def test_physical_score_bounds(field, bad):
+    base = PhysicalAttributes(1, 5, 10)
+    with pytest.raises(ValueError):
+        replace(base, **{field: bad})
+
+
+def test_physical_profiles_in_observations_and_snapshots():
+    sim = Preview()
+    assert len({a.profile.physical for a in sim.agents}) == 6
+    atlas = sim.agents[0]
+    observed = atlas.observe(0, 480).profile.physical
+    assert observed == PhysicalAttributes(9, 4, 8)
+    with pytest.raises(FrozenInstanceError):
+        observed.agility = 1
+    frame = atlas.snapshot()["physical"]
+    assert frame == {"strength": 9, "agility": 4, "endurance": 8}
+    frame["strength"] = 1
+    assert atlas.profile.physical.strength == 9
+
+
+def test_physical_scores_do_not_change_current_movement():
+    original, modified = Preview(), Preview()
+    agent = modified.agents[0]
+    agent.profile = replace(agent.profile, physical=PhysicalAttributes(1, 10, 1))
+    for sim in (original, modified):
+        sim.command("goto:BW-001,240,252")
+    assert original.notice == modified.notice
+    for _ in range(30):
+        original.advance()
+        modified.advance()
+        assert original.positions == modified.positions
+        assert original.agents[0].motion == agent.motion

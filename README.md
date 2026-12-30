@@ -156,3 +156,26 @@ Each survivor has a separate random stream seeded with the world seed and
 survivor ID. Resetting and repeating the same commands at the same ticks
 reproduces the run. Other survivors can still block a route. Patrols differ
 from Phase 2.1 even when the terrain seed is unchanged.
+
+## Phase 2.3 · Physical attributes
+
+Select a survivor to see their three base scores. Compare Atlas and Nova.
+Atlas has more strength (9 versus 4) and Nova has more agility (10 versus 4).
+Each starting survivor has 21 points split across the three attributes.
+That total is a roster design choice. The validation rule applies to each
+score individually, accepting only integers from 1 through 10.
+
+| Attribute | What it represents |
+| --- | --- |
+| Strength | Ability to exert force or carry a load |
+| Agility | Ability to maneuver quickly and precisely |
+| Endurance | Ability to sustain effort over time |
+
+The [profile](src/battle_world/profiles.py) keeps these ratings separate
+from personality and changing conditions such as health or fatigue. A
+controller can read `observation.profile.physical.endurance`. The dashboard
+receives a copy in each survivor's `physical` field.
+
+These are fixed base scores. They stay the same across resets and seeds.
+Patrol decisions, walking speed and arrival times still follow Phase 2.2
+rules. Future systems can use the ratings when resolving actions.

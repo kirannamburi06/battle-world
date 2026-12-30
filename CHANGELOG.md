@@ -8,6 +8,13 @@ The dates below are implementation dates from Git history.
 
 ## Unreleased
 
+### Phase 2.3 · Physical attributes
+
+- **Added** · Each survivor has fixed strength, agility and endurance scores.
+  Profiles validate whole numbers from 1 through 10. Controllers receive
+  read-only scores and the selected survivor card displays all three.
+- **Tested** · Changing scores preserves patrol movement and manual route timing.
+
 ### Phase 2.2 · Survivor identities and personalities
 
 - **Added** · Six stable survivor IDs and read-only profiles. The dashboard

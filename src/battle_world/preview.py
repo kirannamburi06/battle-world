@@ -10,21 +10,46 @@ from .agent import Agent
 from .controllers import Controller, MoveTo, PatrolController, Wait
 from .landscape import BIOMES, CHUNK, DEFAULT_SEED, FEATURES, generate
 from .navigation import DIAGONAL, can_step, footprint, route
-from .profiles import Personality, Profile
+from .profiles import Personality, PhysicalAttributes, Profile
 from .world import WORLD, Position
 
 ROSTER = [
-    (Profile("BW-001", "Atlas", Personality(5, 6)), 244, 256, "Surveying the outpost"),
-    (Profile("BW-002", "Nova", Personality(10, 2)), 227, 246, "Scouting the ridge"),
-    (Profile("BW-003", "Echo", Personality(7, 8)), 270, 255, "Checking the ruins"),
-    (Profile("BW-004", "Raven", Personality(8, 4)), 231, 267, "Searching for supplies"),
     (
-        Profile("BW-005", "Orion", Personality(3, 9)),
+        Profile("BW-001", "Atlas", Personality(5, 6), PhysicalAttributes(9, 4, 8)),
+        244,
+        256,
+        "Surveying the outpost",
+    ),
+    (
+        Profile("BW-002", "Nova", Personality(10, 2), PhysicalAttributes(4, 10, 7)),
+        227,
+        246,
+        "Scouting the ridge",
+    ),
+    (
+        Profile("BW-003", "Echo", Personality(7, 8), PhysicalAttributes(6, 7, 8)),
+        270,
+        255,
+        "Checking the ruins",
+    ),
+    (
+        Profile("BW-004", "Raven", Personality(8, 4), PhysicalAttributes(7, 9, 5)),
+        231,
+        267,
+        "Searching for supplies",
+    ),
+    (
+        Profile("BW-005", "Orion", Personality(3, 9), PhysicalAttributes(8, 4, 9)),
         281,
         269,
         "Patrolling the crossing",
     ),
-    (Profile("BW-006", "Sage", Personality(6, 5)), 286, 259, "Mapping the valley"),
+    (
+        Profile("BW-006", "Sage", Personality(6, 5), PhysicalAttributes(7, 7, 7)),
+        286,
+        259,
+        "Mapping the valley",
+    ),
 ]
 
 
