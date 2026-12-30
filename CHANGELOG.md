@@ -8,6 +8,14 @@ The dates below are implementation dates from Git history.
 
 ## Unreleased
 
+### Roadmap changes
+
+- **Expanded v1.0 scope.** The [roadmap](ROADMAP.md) now includes a shared
+  controller interface, a headless reinforcement learning (RL) environment,
+  single-agent training, multi-agent reinforcement learning (MARL) and hybrid
+  LLM + RL control. These milestones are planned. The current preview still
+  uses scripted patrols and player commands.
+
 ### 2026-12-29
 
 - **Changed · Wasteland overhaul.** Pinefall and its surroundings now show burned
