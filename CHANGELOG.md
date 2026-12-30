@@ -8,6 +8,13 @@ The dates below are implementation dates from Git history.
 
 ## Unreleased
 
+### Starting supplies and Phase 3 planning
+
+- Reduce starting water from 14 to 3 bottles per survivor. Keep 7 rations
+  and existing backpack limits. Starting weight falls from 8.75 to 3.25 kg.
+- Update the Phase 3 roadmap to prioritize river and lake access, untreated
+  water risks and purification. Plan sealed bottles as rare scavenged loot.
+
 ### Phases 2.12–2.17 · Decisions and survivor assistance
 
 - **2.12** Route controller proposals and player orders through engine checks.

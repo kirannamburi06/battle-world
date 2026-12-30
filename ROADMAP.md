@@ -6,7 +6,7 @@
 
 **Current milestone** · Phase 2 complete · survivor actions, traits and assistance
 
-**Next** · Phase 3.1, one bottle on the ground (proposed)
+**Next** · Phase 3.1, river and lake access
 
 Battle World is a local-first simulation for studying how six survivors cooperate,
 compete and build communities in a damaged world. The engine enforces the rules.
@@ -67,42 +67,48 @@ that change over time and medical treatment remain future work.
 
 ## Phase 3 · Resources and economy
 
-**Planning draft · 0 steps implemented.** The goal is to let six survivors
+**Planned · 0 of 23 steps implemented.** The goal is to let six survivors
 live off the island, change it through work and exchange surplus supplies.
 Keep each step small enough to try from the dashboard. The checks below
 describe proposed behavior. Quantities, timings and controller weights are
 tuning choices to measure during implementation.
 
-### A · Find and collect supplies
+### A · Find freshwater and decide when to drink
 
-Start with two thirsty survivors with empty packs and one sealed bottle near Pinefall.
-Build this as a separate paused trial so the standard starting inventory,
-patrol examples and rescue trial remain reproducible.
+Rivers are the primary water source. Lakes provide a second freshwater
+option. Start the first trial near Pinefall with a thirsty survivor, an
+empty pack and a river in sight. No bottled loot is required. Normal
+survivors now start with three clean portions each. Until direct drinking
+lands, longer runs need manual resupply.
 
-- [ ] **3.1 · One bottle on the ground.** Give the bottle an ID, tile, item type and quantity in the current world. Reuse the existing 500 g water item. Draw the bottle in 3D and inspect it by clicking its tile. Confirm that a second tab has an independent copy and neither survivor has gained weight.
-- [ ] **3.2 · Resource perception.** Include visible supplies in immutable observations. Filter models, labels, inspection and action prompts in fog mode. Move the bottle behind a cabin and verify that the controller cannot see it even in spectator view.
-- [ ] **3.3 · Pick up and drop.** Add engine actions and buttons. Check reach, sight, available quantity, actor state and backpack space. Pick up one bottle, see the model disappear and verify a 500 g gain. Drop it and verify the reverse. A full backpack must leave the item in place.
-- [ ] **3.4 · The last bottle.** Collect simultaneous requests before resolving them. Use a reproducible tie-break that rotates priority across ticks. Recheck the second request, display the outcome and verify exactly one transfer. Repeat with reversed roster order and the same seed.
-- [ ] **3.5 · Seeded supplies.** Place finite loot in suitable locations using a separate random stream. Keep starter terrain and patrol randomness unchanged. Check repeatability on seed 731, variation on seed 42 and reachable starter supplies on a sample of maps.
-- [ ] **3.6 · Autonomous scavenging.** Give Random a pickup option. Let Rules weigh personal need, distance, energy and space when choosing visible supplies. Show the chosen target in the inspector. Remove the item en route and verify the survivor reassesses instead of receiving it remotely.
+- [ ] **3.1 · River and lake access.** Use the seeded terrain to identify freshwater and walkable banks. Highlight reachable interaction points in the tile inspector. Test a river bend, a blocked bank and a lake. Ocean tiles are saltwater and cannot satisfy freshwater requests.
+- [ ] **3.2 · Water perception.** Expose visible sources and bank tiles through read-only observations. Respect terrain occlusion, darkness and fog. Compare two survivors on opposite sides of a cabin. Neither can use spectator map data to locate hidden water.
+- [ ] **3.3 · Drink directly.** Add a drink action at the bank, a button and a drinking animation. Check sight, reach, thirst and ability to act. Confirm thirst falls without a bottle, the survivor stays on land and a distant request fails. Label untreated water clearly.
+- [ ] **3.4 · Water quality.** Track source contamination separately from what survivors can observe. Use seeded variation and visible clues. Keep raw, treated and sealed supplies distinct. Show uncertainty in the inspector and test that unknown contamination stays hidden.
+- [ ] **3.5 · Illness and recovery.** Model exposure, possible delayed illness and recovery in simulation ticks. Test reproducible outcomes, thirst or energy costs and interruption of work. Keep untreated water out of automatic supplies and emergency aid.
+- [ ] **3.6 · Autonomous water seeking.** Give Random local water actions. Let Rules compare thirst, remaining supplies, travel effort, visible risks and alternatives. Choose a reachable bank and recheck conditions on arrival. Compare an urgent and a well-supplied survivor under matching conditions. Avoid fixed destinations and drinking schedules.
 
-**Checkpoint A.** Turn off automatic supplies in the trial. Watch a thirsty
-survivor find, approach, collect and drink a bottle. Show the stock, weight
-and thirst changes. Repeat with a competing survivor and compare outcomes.
+**Checkpoint A.** With automatic supplies off and zero bottles, observe a
+survivor discover a river, approach the bank and drink. Repeat with a
+blocked bank, a safer alternative and a hidden source. Record the decision,
+time to first drink, exposure and health outcome.
 
-### B · Make food and safe water
+### B · Collect, purify and scavenge
 
-- [ ] **3.7 · Item catalog and containers.** Extend backpack stacks with item type, grams, uses and material properties. Separate empty vessels, raw water and clean water. Reconcile vessel and liquid weights with the current 500 g full bottle. Show contents and remaining capacity. Keep old rescue and consumption behavior covered.
-- [ ] **3.8 · Search ruins.** Add searchable wrecks, cabins and clinics with finite contents. Spend simulation ticks searching and reveal results on completion. Show progress and searched status. Interrupt a search and verify no duplicate loot or hidden contents leak.
-- [ ] **3.9 · Gather materials.** Collect branches, loose stone, reeds and edible plants. Display yield and remaining stock. Apply time, energy and carrying limits. Test the final harvest and prevent another action from taking the same units.
-- [ ] **3.10 · Draw water.** Fill an empty vessel from a reachable river or lake bank. Keep ocean water separate. Show raw water distinctly. Confirm it cannot enter automatic drinking or rescue supplies as clean water.
-- [ ] **3.11 · Fire and purification.** Use a campfire, fuel and a suitable vessel to process raw water over time. Show fire and progress. Verify fuel use, interruption handling and a single clean output. Drink it or give it to a fallen survivor.
+- [ ] **3.7 · Containers and collection.** Extend the item catalog with material, capacity, uses and mass. Separate empty vessels, raw water and clean water. Fill a vessel at a reachable bank, carry it and empty it. Account for the full 500 g starter portion and prevent mixing, duplication or overloading.
+- [ ] **3.8 · Fire and purification.** Start a trial with fuel, a suitable vessel and access to a campfire. Turn collected water into a clean portion using time and fuel. Show progress and test interruption, drinking and aid. Connect fuel gathering in 3.11.
+- [ ] **3.9 · Ground items and competition.** Give dropped items IDs, positions, type and quantity. Add visible models, pickup and drop, weight and sight checks. Resolve simultaneous claims on the last item once using reproducible rotating priority. Test with reversed roster order.
+- [ ] **3.10 · Search ruins and find rare loot.** Search abandoned buildings, clinics, wrecks and shelters over time. Sealed water bottles are rare, finite finds in suitable locations. Never scatter them along ordinary paths or guarantee one near spawn. Use a separate seeded loot stream, check rarity across seeds and prevent repeat searches from creating stock. Let Rules scavenge visible opportunities and reassess if another survivor gets there first.
+- [ ] **3.11 · Gather materials.** Collect branches, loose stone, reeds and edible plants. Display yield and remaining stock. Apply time, energy and carrying limits. Use gathered fuel for purification. Verify that only one survivor receives the last unit.
 - [ ] **3.12 · Cooking.** Show available recipes, ingredients and outputs. Cook gathered food and compare hunger relief with a ration. Test missing inputs, limited space and two survivors using the same fire.
 
-**Checkpoint B.** Start without clean water. Compare survivors who can see a
-river and a campfire with survivors who lack fuel. Record time to first safe
-drink and any dehydration damage. Use manual actions to establish that the
-task is solvable before measuring controller decisions.
+**Checkpoint B.** Start without clean supplies or bottled loot. Collect
+river water, gather fuel, purify it and give a clean portion to a fallen
+survivor. Compare with direct drinking under the same conditions. Measure
+time, effort, illness and recovery. A rare sealed find can save time.
+
+Rain collection can follow weather in Phase 11. Ponds and desalination
+are possible extensions once the freshwater cycle works.
 
 ### C · Tools, work and a changing landscape
 
@@ -125,8 +131,8 @@ tree changes both a route and a sight line without changing another tab.
 - [ ] **3.22 · Economic decisions.** Let Rules consider shortages, spare stock, travel effort and its own survival reserve. Add valid local choices to Random. Show why an offer was accepted or declined. Compare the same offer under surplus and scarcity without assigning fixed jobs or prices.
 - [ ] **3.23 · End-to-end trials.** Run six survivors on matched seeds with finite stocks, automatic supplies off and no manual stock edits. Compare Patrol, Random and Rules across multiple simulated days. Track survival, stockouts, first safe drink, rescues, trades and failed actions. Check that observers cannot inspect hidden resources and that rendering stays responsive.
 
-**Phase 3 exit demonstration.** A survivor finds water, purifies it, keeps
-a personal reserve and exchanges a surplus bottle for food. Trace each item
+**Phase 3 exit demonstration.** A survivor collects river water, purifies it, keeps
+a personal reserve and exchanges a surplus clean portion for food. Trace each item
 from source to destination. Repeat with an exhausted source or an overweight
 buyer and explain the different outcome from recorded actions.
 
@@ -156,7 +162,7 @@ a behavior we should be able to demonstrate.
 
 | Phase | Planned capabilities | Demonstration |
 | --- | --- | --- |
-| 3 · Resources and economy | Food, water, loot, scavenging, hunting, fishing, farming, gathering, purification, cooking, crafting, carrying limits, ownership, durability, depletion, regeneration, barter, mutable terrain, material properties and resource transformation | A survivor finds water, purifies it and trades a surplus |
+| 3 · Resources and economy | River and lake access, untreated water, illness, rare sealed loot, food, scavenging, hunting, fishing, farming, gathering, purification, cooking, crafting, carrying limits, ownership, durability, depletion, regeneration, barter, mutable terrain, material properties and resource transformation | A survivor draws river water, purifies it and trades a surplus |
 | 4 · Persistence and replay | SQLite, multiple worlds, manual saves, autosaves, snapshots, action and event logs, experiment settings, seeds, controller versions, decision logs timeline controls and persistent environmental changes | Resume a closed world and reconstruct a recorded run from its decisions |
 | 4.5 · RL environment | Run the engine without graphics. Define seeded resets, per-agent observations, valid actions, rewards and episode endings | Run an entire episode from a fixed seed and verify that each agent sees only its permitted observations |
 | 4.6 · Single-agent RL | Train one survivor on survival tasks, track rewards and save policy checkpoints | Load a trained policy in the 3D viewer and compare survival against random and rule-based controllers on unseen seeds |
