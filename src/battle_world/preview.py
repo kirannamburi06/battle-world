@@ -10,6 +10,7 @@ from .agent import Agent
 from .controllers import (
     POLICIES,
     Action,
+    Assist,
     Consume,
     Controller,
     MoveTo,
@@ -19,46 +20,144 @@ from .controllers import (
     Wait,
     Wake,
 )
+from .health import Health
 from .inventory import Item
 from .landscape import BIOMES, CHUNK, DEFAULT_SEED, FEATURES, generate
-from .navigation import DIAGONAL, can_step, footprint, route
+from .navigation import DIAGONAL, DIRECTIONS, can_step, footprint, route
+from .needs import Needs
 from .profiles import Personality, PhysicalAttributes, Profile
 from .vision import perceive
 from .world import WORLD, Position
 
 ROSTER = [
     (
-        Profile("BW-001", "Atlas", Personality(5, 6), PhysicalAttributes(9, 4, 8)),
+        Profile(
+            "BW-001",
+            "Atlas",
+            Personality(
+                curiosity=5,
+                caution=6,
+                empathy=7,
+                generosity=6,
+                aggression=4,
+                loyalty=9,
+                selfishness=4,
+                trust=6,
+                intelligence=7,
+                creativity=5,
+            ),
+            PhysicalAttributes(9, 4, 8),
+        ),
         244,
         256,
         "Surveying the outpost",
     ),
     (
-        Profile("BW-002", "Nova", Personality(10, 2), PhysicalAttributes(4, 10, 7)),
+        Profile(
+            "BW-002",
+            "Nova",
+            Personality(
+                curiosity=10,
+                caution=2,
+                empathy=9,
+                generosity=9,
+                aggression=2,
+                loyalty=8,
+                selfishness=2,
+                trust=8,
+                intelligence=8,
+                creativity=9,
+            ),
+            PhysicalAttributes(4, 10, 7),
+        ),
         227,
         246,
         "Scouting the ridge",
     ),
     (
-        Profile("BW-003", "Echo", Personality(7, 8), PhysicalAttributes(6, 7, 8)),
+        Profile(
+            "BW-003",
+            "Echo",
+            Personality(
+                curiosity=7,
+                caution=8,
+                empathy=5,
+                generosity=4,
+                aggression=3,
+                loyalty=6,
+                selfishness=6,
+                trust=3,
+                intelligence=9,
+                creativity=7,
+            ),
+            PhysicalAttributes(6, 7, 8),
+        ),
         270,
         255,
         "Checking the ruins",
     ),
     (
-        Profile("BW-004", "Raven", Personality(8, 4), PhysicalAttributes(7, 9, 5)),
+        Profile(
+            "BW-004",
+            "Raven",
+            Personality(
+                curiosity=8,
+                caution=4,
+                empathy=3,
+                generosity=2,
+                aggression=9,
+                loyalty=4,
+                selfishness=9,
+                trust=2,
+                intelligence=6,
+                creativity=8,
+            ),
+            PhysicalAttributes(7, 9, 5),
+        ),
         231,
         267,
         "Searching for supplies",
     ),
     (
-        Profile("BW-005", "Orion", Personality(3, 9), PhysicalAttributes(8, 4, 9)),
+        Profile(
+            "BW-005",
+            "Orion",
+            Personality(
+                curiosity=3,
+                caution=9,
+                empathy=6,
+                generosity=5,
+                aggression=7,
+                loyalty=9,
+                selfishness=5,
+                trust=4,
+                intelligence=7,
+                creativity=3,
+            ),
+            PhysicalAttributes(8, 4, 9),
+        ),
         281,
         269,
         "Patrolling the crossing",
     ),
     (
-        Profile("BW-006", "Sage", Personality(6, 5), PhysicalAttributes(7, 7, 7)),
+        Profile(
+            "BW-006",
+            "Sage",
+            Personality(
+                curiosity=6,
+                caution=5,
+                empathy=10,
+                generosity=8,
+                aggression=1,
+                loyalty=7,
+                selfishness=3,
+                trust=9,
+                intelligence=10,
+                creativity=6,
+            ),
+            PhysicalAttributes(7, 7, 7),
+        ),
         286,
         259,
         "Mapping the valley",
@@ -106,11 +205,56 @@ class Preview:
     def positions(self):
         return [agent.position for agent in self.agents]
 
+    def rescue_trial(self):
+        """A paused teaching example in a fresh tab on the default map."""
+        target, helper = self.agents[:2]
+        self.running = False
+        self.auto_supply = False
+        target.needs = Needs(thirst=100)
+        target.health = Health(10, 3)
+        for dx, dy in DIRECTIONS:
+            point = Position(target.position.x + dx, target.position.y + dy)
+            if can_step(
+                self.land,
+                target.position,
+                point,
+                set(self.positions) - {target.position},
+            ):
+                helper.position = helper.home = point
+                break
+        self.command(f"policy:{helper.profile.id},Rules")
+        self.notice = "Rescue trial · Step once to let Nova decide"
+
+    def _assist(self, agent: Agent, action: Assist) -> str:
+        if not isinstance(action.item, Item):
+            return "Unknown supply"
+        contact = next(
+            (c for c in self.vision(agent).contacts if c.id == action.target), None
+        )
+        if not contact or contact.status != "incapacitated":
+            return "No visible incapacitated survivor"
+        if agent.progress or not can_step(self.land, agent.position, contact.position):
+            return "Move beside the survivor first"
+        item = action.item
+        if item not in contact.requests:
+            return "No matching urgent need"
+        if not agent.inventory.count(item):
+            return f"No {item.value} left"
+        target = next(a for a in self.agents if a.profile.id == contact.id)
+        agent.inventory = agent.inventory.remove(item)
+        target.needs = (
+            target.needs.drink() if item is Item.WATER else target.needs.eat()
+        )
+        agent.signal("give-" + item.value)
+        target.signal("receive-" + item.value)
+        target.decision = f"Received {item.value} from {agent.name}"
+        return f"Gave {item.value} to {target.name}"
+
     def execute(self, agent: Agent, action: Action, *, manual=False, others=None):
         """Recheck live state. Controller proposals carry no mutable agent objects."""
         result = self._apply(agent, action, manual, others)
         agent.decision = result
-        if manual:
+        if manual or result.startswith("Gave "):
             self.notice = f"{agent.name} · {result}"
 
     def _apply(
@@ -143,6 +287,10 @@ class Preview:
         if isinstance(action, Rest):
             agent.energy = agent.energy.rest()
             return "Resting until full" if agent.energy.resting else "Full energy"
+        if isinstance(action, Assist):
+            if agent.energy.resting:
+                return "Resting"
+            return self._assist(agent, action)
         if isinstance(action, Wait):
             return "Waiting"
         if not isinstance(action, MoveTo) or not isinstance(
@@ -268,21 +416,28 @@ class Preview:
         elif action == "toggle-supply":
             self.auto_supply = not self.auto_supply
             self.notice = "Automatic supplies " + ("on" if self.auto_supply else "off")
-        elif action.startswith("policy:"):
-            _, _, payload = action.partition(":")
+        elif action.startswith(("policy:", "assist:")):
+            command, _, payload = action.partition(":")
             target, _, value = payload.partition(",")
             agent = next((a for a in self.agents if a.profile.id == target), None)
             if agent is None:
                 self.notice = "Unknown survivor"
                 return
-            if value not in POLICIES:
-                self.notice = "Unknown controller"
-                return
-            if value != agent.controller.label:
-                rng = Random(f"{self.land.seed}:{target}:{value}:{self.tick}")
-                agent.controller = POLICIES[value](rng)
-                agent.decision = f"{value} selected"
-            self.notice = f"{agent.name} · {value} on next decision"
+            if command == "policy":
+                if value not in POLICIES:
+                    self.notice = "Unknown controller"
+                    return
+                if value != agent.controller.label:
+                    rng = Random(f"{self.land.seed}:{target}:{value}:{self.tick}")
+                    agent.controller = POLICIES[value](rng)
+                    agent.decision = f"{value} selected"
+                self.notice = f"{agent.name} · {value} on next decision"
+            else:
+                recipient, _, kind = value.partition(",")
+                if kind not in ("ration", "water"):
+                    self.notice = "Invalid aid request"
+                    return
+                self.execute(agent, Assist(recipient, Item(kind)), manual=True)
         elif action.startswith(("pack:", "unpack:")):
             command, _, payload = action.partition(":")
             target, _, kind = payload.partition(",")

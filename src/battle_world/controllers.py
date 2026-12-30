@@ -13,7 +13,7 @@ from .needs import SUPPLY_AT, Needs
 from .profiles import Profile
 from .skills import Skills
 from .sleep import MAX_DEBT, Sleep
-from .vision import Vision
+from .vision import Contact, Vision
 from .world import Position
 
 
@@ -75,7 +75,13 @@ class Consume:
     item: Item
 
 
-type Action = MoveTo | Wait | TakeNap | Rest | Wake | Consume
+@dataclass(frozen=True, slots=True)
+class Assist:
+    target: str
+    item: Item
+
+
+type Action = MoveTo | Wait | TakeNap | Rest | Wake | Consume | Assist
 
 
 class Controller(Protocol):
@@ -121,6 +127,10 @@ class PatrolController:
         return sleep_value > patrol_value
 
 
+def distance(a: Position, b: Position) -> int:
+    return max(abs(a.x - b.x), abs(a.y - b.y))
+
+
 def open_neighbors(obs: Observation, center: Position):
     occupied = {c.position for c in obs.vision.contacts}
     for dx, dy in DIRECTIONS:
@@ -148,21 +158,54 @@ class RandomController:
         for item, need in [(Item.WATER, o.needs.thirst), (Item.RATION, o.needs.hunger)]:
             if need and o.inventory.count(item):
                 options.append(Consume(item))
+        for contact in o.vision.contacts:
+            if distance(o.position, contact.position) == 1:
+                options.extend(
+                    Assist(contact.id, i)
+                    for i in contact.requests
+                    if o.inventory.count(i)
+                )
         return self.rng.choice(options)
 
 
 @dataclass(slots=True)
 class RuleController(PatrolController):
-    """Prioritize personal needs and energy before patrols."""
+    """Prioritize survival, then weigh the cost of helping a visible peer."""
 
     label = "Rules"
 
+    @staticmethod
+    def willing(o: Observation, c: Contact, item: Item) -> bool:
+        t = o.profile.personality
+        support = 2 * t.empathy + t.generosity + t.loyalty + t.trust
+        risk = t.selfishness * 2 + t.aggression + t.caution
+        scarcity = 10 if o.inventory.count(item) == 1 else 0
+        need = o.needs.thirst if item is Item.WATER else o.needs.hunger
+        travel = distance(o.position, c.position) // 4
+        return support >= risk + scarcity + need // 10 + travel
+
     def decide(self, observation: Observation) -> Action:
         o = observation
-        threshold = SUPPLY_AT
+        t = o.profile.personality
+        # Higher intelligence anticipates shortages sooner.
+        threshold = SUPPLY_AT - 2 * t.intelligence
         for item, need in [(Item.WATER, o.needs.thirst), (Item.RATION, o.needs.hunger)]:
             if need >= threshold and o.inventory.count(item):
                 return Consume(item)
+        for c in sorted(
+            o.vision.contacts, key=lambda c: distance(o.position, c.position)
+        ):
+            for item in c.requests:
+                if not o.inventory.count(item) or not self.willing(o, c, item):
+                    continue
+                if distance(o.position, c.position) == 1:
+                    return Assist(c.id, item)
+                choices = sorted(
+                    open_neighbors(o, c.position), key=lambda p: distance(o.position, p)
+                )
+                if choices:
+                    # More creative survivors consider alternate approaches.
+                    return MoveTo(self.rng.choice(choices[: 1 + t.creativity // 3]))
         if o.energy.level <= 25:
             return Rest()
         return PatrolController.decide(self, o)

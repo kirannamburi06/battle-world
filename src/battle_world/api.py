@@ -22,12 +22,14 @@ def terrain(seed: int):
 
 
 @app.websocket("/ws")
-async def stream(socket: WebSocket, seed: int = DEFAULT_SEED):
+async def stream(socket: WebSocket, seed: int = DEFAULT_SEED, rescue: bool = False):
     await socket.accept()
     if not 0 <= seed <= 999999:
         await socket.close(code=1008)
         return
     world = await asyncio.to_thread(Preview, seed)
+    if rescue and seed == DEFAULT_SEED:
+        world.rescue_trial()
     try:
         while True:
             await socket.send_json(world.snapshot() | world.metadata())

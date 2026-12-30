@@ -7,7 +7,9 @@ from typing import TYPE_CHECKING, NamedTuple
 import numpy as np
 
 from .energy import TIRED
+from .inventory import Item
 from .landscape import BIOMES, FEATURE, FEATURES, HEIGHT, Landscape
+from .needs import SUPPLY_AT
 from .world import Position
 
 if TYPE_CHECKING:
@@ -45,6 +47,7 @@ class Contact:
     name: str
     position: Position
     status: str
+    requests: tuple[Item, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,6 +73,20 @@ class Vision:
         visible = np.frombuffer(self.cells, dtype=np.uint8)[::6] != HIDDEN
         return dict(
             radius=self.radius,
+            distress=[
+                dict(
+                    id=c.id,
+                    name=c.name,
+                    items=list(c.requests),
+                    adjacent=max(
+                        abs(c.position.x - self.origin.x),
+                        abs(c.position.y - self.origin.y),
+                    )
+                    == 1,
+                )
+                for c in self.contacts
+                if c.requests
+            ],
             mask=(visible.astype(np.uint8) + 48).tobytes().decode("ascii"),
             count=int(visible.sum()),
             contacts=[c.name for c in self.contacts],
@@ -155,5 +172,15 @@ def perceive(
             status = "sleeping"
         elif other.energy.resting:
             status = "resting"
-        contacts.append(Contact(other.profile.id, other.name, other.position, status))
+        requests = []
+        if other.health.incapacitated:
+            if other.needs.thirst >= SUPPLY_AT:
+                requests.append(Item.WATER)
+            if other.needs.hunger >= SUPPLY_AT:
+                requests.append(Item.RATION)
+        contacts.append(
+            Contact(
+                other.profile.id, other.name, other.position, status, tuple(requests)
+            )
+        )
     return Vision(view.origin, radius, view.cells, tuple(contacts))

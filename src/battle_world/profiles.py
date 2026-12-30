@@ -1,6 +1,6 @@
 """Permanent roster identities, independent of world seed and spawn location."""
 
-from dataclasses import dataclass
+from dataclasses import astuple, dataclass
 
 
 def _validate_scores(*scores: int) -> None:
@@ -13,9 +13,17 @@ def _validate_scores(*scores: int) -> None:
 class Personality:
     curiosity: int
     caution: int
+    empathy: int = 5
+    generosity: int = 5
+    aggression: int = 5
+    loyalty: int = 5
+    selfishness: int = 5
+    trust: int = 5
+    intelligence: int = 5
+    creativity: int = 5
 
     def __post_init__(self):
-        _validate_scores(self.curiosity, self.caution)
+        _validate_scores(*astuple(self))
 
 
 @dataclass(frozen=True, slots=True)
