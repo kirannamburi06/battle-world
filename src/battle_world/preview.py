@@ -8,6 +8,7 @@ from random import Random
 
 from .agent import Agent
 from .controllers import Controller, MoveTo, PatrolController, TakeNap, Wait
+from .inventory import Item
 from .landscape import BIOMES, CHUNK, DEFAULT_SEED, FEATURES, generate
 from .navigation import DIAGONAL, can_step, footprint, route
 from .profiles import Personality, PhysicalAttributes, Profile
@@ -237,6 +238,24 @@ class Preview:
         elif action == "toggle-supply":
             self.auto_supply = not self.auto_supply
             self.notice = "Automatic supplies " + ("on" if self.auto_supply else "off")
+        elif action.startswith(("pack:", "unpack:")):
+            command, _, payload = action.partition(":")
+            target, _, kind = payload.partition(",")
+            agent = next((a for a in self.agents if a.profile.id == target), None)
+            if agent is None or kind not in (Item.RATION.value, Item.WATER.value):
+                self.notice = "Invalid backpack request"
+                return
+            item = Item(kind)
+            bag = agent.inventory
+            if command == "pack" and bag.weight + item.grams > bag.capacity:
+                self.notice = f"{agent.name} · Backpack capacity exceeded"
+                return
+            if command == "unpack" and not bag.count(item):
+                self.notice = f"{agent.name} · No {item.value} left"
+                return
+            agent.inventory = bag.add(item) if command == "pack" else bag.remove(item)
+            count = agent.inventory.count(item)
+            self.notice = f"{agent.name} · {item.value.title()} × {count}"
         elif action.startswith(
             ("eat:", "drink:", "injure:", "rest:", "sleep:", "wake:")
         ):
@@ -268,13 +287,17 @@ class Preview:
                 status = "Resting until full" if agent.energy.resting else "Full energy"
                 self.notice = f"{agent.name} · {status}"
                 return
-            if command == "eat":
-                agent.needs = agent.needs.eat()
-                self.notice = f"{agent.name} · Meal · Hunger {agent.needs.hunger}%"
-                return
-            if command == "drink":
-                agent.needs = agent.needs.drink()
-                self.notice = f"{agent.name} · Water · Thirst {agent.needs.thirst}%"
+            if command in ("eat", "drink"):
+                item = Item.RATION if command == "eat" else Item.WATER
+                if not agent.inventory.count(item):
+                    self.notice = f"{agent.name} · No {item.value} left"
+                elif not agent.consume(item):
+                    self.notice = f"{agent.name} · Already satisfied"
+                else:
+                    remaining = agent.inventory.count(item)
+                    self.notice = (
+                        f"{agent.name} · {item.value.title()} × {remaining} left"
+                    )
                 return
             before = agent.health.hp
             agent.health = agent.health.damage(25)

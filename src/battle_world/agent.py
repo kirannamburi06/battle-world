@@ -6,8 +6,9 @@ from dataclasses import asdict, dataclass, field
 from .controllers import Controller, Observation
 from .energy import Energy
 from .health import MAX_HP, Health
+from .inventory import Inventory, Item
 from .navigation import footprint
-from .needs import Needs
+from .needs import SUPPLY_AT, Needs
 from .profiles import Profile
 from .sleep import MAX_DEBT, Sleep
 from .world import Position
@@ -29,10 +30,29 @@ class Agent:
     energy: Energy = field(default_factory=Energy)
     sleep: Sleep = field(default_factory=Sleep)
 
+    inventory: Inventory = field(init=False)
+
+    def __post_init__(self):
+        self.inventory = Inventory.starter(self.profile.physical.strength)
+
+    def consume(self, item: Item) -> bool:
+        """Both manual and automatic aid spend a portion only if it helps."""
+        if not self.inventory.count(item):
+            return False
+        updated = self.needs.eat() if item is Item.RATION else self.needs.drink()
+        if updated == self.needs:
+            return False
+        self.inventory = self.inventory.remove(item)
+        self.needs = updated
+        return True
+
     def advance_survival(self, tick: int, auto_supply: bool):
         self.needs = self.needs.advance(tick)
         if auto_supply:
-            self.needs = self.needs.resupply()
+            if self.needs.hunger >= SUPPLY_AT:
+                self.consume(Item.RATION)
+            if self.needs.thirst >= SUPPLY_AT:
+                self.consume(Item.WATER)
         damage = self.needs.damage
         self.health = self.health.damage(damage) if damage else self.health.advance()
 
@@ -53,6 +73,7 @@ class Agent:
             self.needs,
             self.energy,
             self.sleep,
+            self.inventory,
             nearby,
             unavailable,
         )
@@ -76,6 +97,7 @@ class Agent:
             task = f"En route · {remaining} step{'s' if remaining != 1 else ''}"
         return dict(
             **asdict(self.profile),
+            inventory=self.inventory.snapshot(),
             sleep=dict(**asdict(self.sleep), maximum=MAX_DEBT),
             energy=dict(**asdict(self.energy), speed=self.energy.speed),
             needs=dict(**asdict(self.needs), damage=self.needs.damage),

@@ -177,8 +177,8 @@ controller can read `observation.profile.physical.endurance`. The dashboard
 receives a copy in each survivor's `physical` field.
 
 These are fixed base scores. They stay the same across resets and seeds.
-Endurance now affects the energy spent walking. Strength and agility remain
-available for future actions.
+Endurance now affects the energy spent walking. Strength sets backpack
+capacity. Agility remains available for future actions.
 
 ## Phase 2.4 · Health, damage and recovery
 
@@ -222,8 +222,8 @@ Pausing stops both meters. The +6h lighting control does not simulate ticks.
 **Auto supplies** starts on for the entire roster. Each tick, the simulation
 raises needs, supplies anyone at or above 80% if enabled, then applies damage
 or recovery before movement. A portion removes up to 50 points. The buttons
-work while paused and can help incapacitated survivors. This preview provides
-unlimited supplies until inventory and resource gathering are implemented.
+work while paused and can help incapacitated survivors. Both automatic and manual
+aid draw from the survivor's backpack. Empty stacks provide no relief.
 
 To see dehydration, restart, switch off auto supplies before tick 160 and
 run at 4×. Without intervention, thirst reaches 100% on tick 200. A survivor
@@ -302,3 +302,30 @@ The **Sleepy** meter shows accumulated sleep debt as a percentage of 18 hours.
 
 See the [sleep rules](src/battle_world/sleep.py) and [overnight tests](tests/test_sleep.py).
 Controllers can read `observation.sleep.debt` and `observation.sleep.asleep`.
+
+
+## Phase 2.8 · Survivor backpacks
+
+Select a survivor and look below the map. Each starts with 7 rations at
+250 g each and 14 bottles of water at 500 g each, for a load of 8.75 kg.
+The limit in kilograms is `8 + strength`. Atlas can carry 17 kg and Nova
+can carry 12 kg. The simulation uses integer grams for all weight checks.
+
+- **Eat** spends a ration and **Drink** spends a bottle. Each removes up to
+  50 points of the corresponding need. A zero need never consumes an item.
+- **Auto supplies** uses the same stock at 80% hunger or thirst. It never
+  refills a backpack. The roster warns when a stack runs out.
+- **− / +** remove or add one item for testing, even when paused. Adding an
+  item must respect capacity. Removing an item discards it. Scavenging and
+  sharing are future work. Reset restores starting stock.
+
+Try adding six bottles to Nova's starting pack. At 11.75 kg she has room for
+one more ration. A seventh extra bottle would exceed her 12 kg limit.
+
+With automatic supplies on and no manual intervention, each survivor has
+one ration and one bottle after 1,440 ticks. At tick 1,600, dehydration
+starts costing HP. Add water to a survivor's pack and step once to help them.
+
+Controllers receive a read-only `observation.inventory` with item counts,
+weight and capacity. See [Inventory](src/battle_world/inventory.py) and the
+[inventory tests](tests/test_inventory.py).

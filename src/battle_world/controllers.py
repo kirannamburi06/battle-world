@@ -7,6 +7,7 @@ from typing import Protocol
 
 from .energy import Energy
 from .health import Health
+from .inventory import Inventory
 from .needs import Needs
 from .profiles import Profile
 from .sleep import MAX_DEBT, Sleep
@@ -24,6 +25,7 @@ class Observation:
     needs: Needs
     energy: Energy
     sleep: Sleep
+    inventory: Inventory
     nearby: int = 0
     unavailable: int = 0
 

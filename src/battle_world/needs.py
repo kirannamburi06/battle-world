@@ -30,11 +30,6 @@ class Needs:
     def drink(self) -> "Needs":
         return replace(self, thirst=max(0, self.thirst - PORTION))
 
-    def resupply(self) -> "Needs":
-        """Temporary preview aid until survivors can gather resources."""
-        needs = self.eat() if self.hunger >= SUPPLY_AT else self
-        return needs.drink() if needs.thirst >= SUPPLY_AT else needs
-
     @property
     def damage(self) -> int:
         return (1 if self.hunger == 100 else 0) + (2 if self.thirst == 100 else 0)

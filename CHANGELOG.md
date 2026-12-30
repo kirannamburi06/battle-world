@@ -8,6 +8,16 @@ The dates below are implementation dates from Git history.
 
 ## Unreleased
 
+### Phase 2.8 · Survivor inventories
+
+- **Added** · Each survivor starts with seven rations and fourteen water bottles.
+  Strength determines carrying capacity. Controllers can inspect read-only stock.
+- **Changed** · Manual and automatic aid consume the same finite supplies.
+  A depleted stack cannot relieve hunger or thirst. The dashboard shows load,
+  item counts, empty-stock warnings and preview controls to adjust quantities.
+- **Tested** · Exact capacity, invalid commands, independent packs, consumption,
+  reset, first-day survival, depletion and restocking.
+
 ### Phase 2.7 · Sleep and recovery
 
 - **Added** · Survivors accumulate sleep debt while awake and recover during

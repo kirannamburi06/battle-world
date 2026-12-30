@@ -1,3 +1,4 @@
+import { Backpack, type Inventory } from "./Backpack";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -30,6 +31,7 @@ import { mountWorld } from "./terrain";
 import "./style.css";
 
 type Agent = {
+  inventory: Inventory;
   sleep: { debt: number; maximum: number; asleep: boolean };
   energy: { level: number; resting: boolean; speed: number };
   needs: { hunger: number; thirst: number; damage: number };
@@ -648,6 +650,9 @@ function Session({
                 : ""}
             </div>
           )}
+          {focused && (
+            <Backpack survivor={focused} online={online} send={send} />
+          )}{" "}
           <div className="feed">
             <h2>
               <Radio /> WORLD EVENTS
@@ -671,7 +676,7 @@ function Session({
               aria-checked={frame.auto_supply}
               disabled={!online}
               onClick={() => send("toggle-supply")}
-              title="Give all survivors food or water at 80% need"
+              title="Use backpack supplies at 80% need while available"
             >
               Auto supplies · all survivors{" "}
               <b>{frame.auto_supply ? "ON" : "OFF"}</b>
@@ -692,6 +697,13 @@ function Session({
                     {a.name} <span className="identity">{a.id}</span>
                   </h3>
                   <div>{a.task}</div>
+                  {(!a.inventory.items.ration.count ||
+                    !a.inventory.items.water.count) && (
+                    <div className="needWarning">
+                      {!a.inventory.items.ration.count && "No food "}
+                      {!a.inventory.items.water.count && "No water"}
+                    </div>
+                  )}
                   {a.energy.speed === 0.5 && !a.health.incapacitated && (
                     <span className="needWarning">Fatigued · ½ speed</span>
                   )}
@@ -843,8 +855,17 @@ function Session({
                           />
                           <b>{value}%</b>
                           <button
-                            disabled={!online || !value}
-                            title="Reduce this need by up to 50 points"
+                            disabled={
+                              !online ||
+                              !value ||
+                              !a.inventory.items[food ? "ration" : "water"]
+                                .count
+                            }
+                            title={
+                              a.inventory.items[food ? "ration" : "water"].count
+                                ? "Use one item to reduce this need by up to 50 points"
+                                : "Backpack empty for this item"
+                            }
                             onClick={() =>
                               send((food ? "eat:" : "drink:") + a.id)
                             }

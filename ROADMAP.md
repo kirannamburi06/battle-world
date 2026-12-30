@@ -4,9 +4,9 @@
 
 **Target release** · v1.0.0
 
-**Current milestone** · Phase 2.7 complete · sleep and recovery
+**Current milestone** · Phase 2.8 complete · survivor inventories
 
-**Next** · Phase 2.8, survivor inventories
+**Next** · Phase 2.9, skills and abilities
 
 Battle World is a local-first simulation for studying how six survivors cooperate,
 compete and build communities in a damaged world. The engine enforces the rules.
@@ -35,7 +35,7 @@ See the [setup and controls](README.md) and [change history](CHANGELOG.md).
 **Current limits.** Terrain damage is generated at startup. Climate and radiation
 do not affect health yet. Each tab has temporary state. A seed recreates the
 starting terrain for a given generator version. Reloading loses progress.
-Players and automatic supplies can relieve hunger and thirst. Survivors cannot
+Players and automatic supplies use finite backpack stock. Survivors cannot
 yet aid one another, change the map or invent tools.
 
 ## Phase 2 · Agent system
@@ -50,7 +50,7 @@ demonstrates the new rule. Track completed steps here as they land.
 - [x] **2.5** Track hunger and thirst each tick, warn at 80% and apply damage at 100%. The dashboard offers individual meals and water plus optional automatic supplies for all survivors.
 - [x] **2.6** Charge energy by distance and endurance. Fatigued agents slow down and exhausted agents sit until rested. Display energy, allow manual rest and account for breaks in route estimates. Show energy gains with a gold pulse.
 - [x] **2.7** Track sleep debt separately from energy. Let controllers choose sleep from current needs, darkness and nearby activity. Support manual naps, waking on damage, sleeping animations and route resumption.
-- [ ] **2.8** Give each survivor an inventory.
+- [x] **2.8** Each survivor carries finite rations and water. Strength limits total weight. Show counts, weight and stock controls. Manual and automatic consumption share the same backpack.
 - [ ] **2.9** Introduce skills and abilities.
 - [ ] **2.10** Limit observations by vision and perception.
 - [ ] **2.11** Display fog of war from each survivor’s perspective.

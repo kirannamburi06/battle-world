@@ -818,3 +818,94 @@ body:has(.cinema) {
   color: #e2dfff;
   border: 1px solid #b7acff;
 }
+
+.pack {
+  gap: 12px;
+  padding: 16px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+}
+.packTitle,
+.stack {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.packTitle {
+  font:
+    700 19px "Barlow Condensed",
+    sans-serif;
+  text-transform: uppercase;
+}
+.packTitle b {
+  margin-left: auto;
+  font:
+    500 12px "IBM Plex Mono",
+    monospace;
+  text-transform: none;
+  color: var(--gold);
+}
+.pack progress {
+  width: 100%;
+  height: 5px;
+  accent-color: var(--gold);
+  border: none;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.pack progress::-webkit-progress-bar {
+  background: #383c3c;
+}
+.pack progress::-webkit-progress-value {
+  background: var(--gold);
+}
+.stacks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 226px), 1fr));
+  gap: 10px;
+}
+.stack {
+  padding: 10px 12px;
+  background: #121718;
+  border-radius: 6px;
+}
+.stack[data-kind="water"] > svg {
+  color: #8fd6ff;
+}
+.stack div {
+  margin-right: auto;
+}
+.stack span,
+.pack p {
+  display: block;
+  margin: 3px 0 0;
+  color: #aeb9b9;
+  font-size: 11px;
+}
+.stack b {
+  min-width: 2ch;
+  text-align: center;
+  font-size: 15px;
+}
+.stack[data-empty="true"] b {
+  color: #ff9785;
+}
+.stack button {
+  width: 30px;
+  height: 30px;
+}
+.stack button svg {
+  color: #eeeae1;
+}
+@media (max-width: 480px) {
+  .packTitle {
+    font-size: 16px;
+  }
+  .packTitle b {
+    font-size: 10px;
+  }
+  .pack {
+    padding: 12px;
+  }
+}
