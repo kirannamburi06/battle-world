@@ -157,7 +157,7 @@ export function mountWorld(
       const sit = agents[i].animate(now, stride, elapsed, reduced.matches);
       ring.visible = i === selected && !host.closest(".cinema");
       pos.copy(body.position);
-      pos.y += 0.57 - 0.14 * sit;
+      pos.y += 0.57 - 0.14 * sit - 0.23 * agents[i].lying();
       pos.project(camera);
       const el = labels[i];
       if (el) {
@@ -211,6 +211,7 @@ export function mountWorld(
       agents: (Position & {
         motion: Position[];
         health: VisibleHealth;
+        sleep: { asleep: boolean };
         energy: { resting: boolean; level: number };
       })[];
       running: boolean;
@@ -231,6 +232,7 @@ export function mountWorld(
           now,
           data.tick === 0,
           a.energy.resting,
+          a.sleep.asleep,
         );
       });
       // Acknowledging a speed or destination command must not replay a tick.

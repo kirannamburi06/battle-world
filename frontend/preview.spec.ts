@@ -334,3 +334,40 @@ test("energy gain rises independently of healing and clears on reset", () => {
   model.animate(1200, 0, 0, false);
   expect(ring.visible).toBe(false);
 });
+
+test("a survivor can sleep, wake early and wake naturally", async ({
+  page,
+}) => {
+  await page.goto("http://127.0.0.1:8000");
+  await expect(page.locator(".marker")).toHaveCount(6, { timeout: 15000 });
+  await page.getByTitle("Pause", { exact: true }).click();
+  await page.locator(".row").first().click();
+  for (let i = 0; i < 3; i++) await page.getByTitle("Zoom in").click();
+  const next = page.getByTitle("Advance one tick and pause");
+  const meter = page.getByRole("progressbar", { name: "Atlas sleepiness" });
+  await expect(page.locator(".live")).toContainText("PAUSED");
+  const debt = Number(await meter.getAttribute("value")) + 1;
+  await next.click();
+  await expect(meter).toHaveAttribute("value", String(debt));
+  const sleep = page.getByRole("button", { name: "Sleep", exact: true });
+  await sleep.click();
+  const label = page.getByTitle("Locate Atlas");
+  await expect(label).toContainText("Zzz");
+  await expect(
+    page.getByRole("button", { name: "Rest", exact: true }),
+  ).toBeDisabled();
+  for (let i = 0; i < 8; i++) await page.getByTitle("Orbit left").click();
+  await page.waitForTimeout(850);
+  await page.locator(".map").screenshot({ path: "test-results/sleep.png" });
+  await page.getByRole("button", { name: "Wake", exact: true }).click();
+  await expect(label).not.toContainText("Zzz");
+  await expect(meter).toHaveAttribute("value", String(debt));
+  await sleep.click();
+  await expect(label).toContainText("Zzz");
+  for (let i = debt; i > 0; i -= 2) {
+    await next.click();
+    await expect(meter).toHaveAttribute("value", String(Math.max(i - 2, 0)));
+  }
+  await expect(label).not.toContainText("Zzz");
+  await expect(sleep).toBeDisabled();
+});

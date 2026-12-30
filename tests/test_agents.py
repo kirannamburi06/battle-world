@@ -48,7 +48,7 @@ def test_custom_controller_and_reset():
     atlas = sim.agents[0]
     sim.advance()
     assert atlas.position == atlas.home
-    assert atlas.controller.seen == [atlas.observe(1, 481)]
+    assert atlas.controller.seen == [atlas.observe(1, 481, nearby=3)]
     assert isinstance(sim.agents[1].controller, PatrolController)
     sim.command("goto:0,246,256")
     frame = sim.snapshot()["agents"][0]

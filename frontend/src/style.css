@@ -809,3 +809,12 @@ body:has(.cinema) {
   padding: 6px;
   background: #353833;
 }
+
+.needs [data-need="sleep"] {
+  color: #c1baff;
+}
+.marker[data-asleep="true"] strong {
+  background: #26213d;
+  color: #e2dfff;
+  border: 1px solid #b7acff;
+}

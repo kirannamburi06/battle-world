@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+from .sleep import Sleep
+
 FULL = 100
 TIRED = 25
 IDLE_GAIN = 2
@@ -39,13 +41,21 @@ class Energy:
         level = max(0, round(self.level - cost, 8))
         return Energy(level, level == 0)
 
-    def travel_ticks(self, remaining: float, endurance: int) -> int:
-        """Include scheduled rest and fatigue, assuming an unobstructed route."""
+    def sleeping_tick(self) -> "Energy":
+        return Energy(min(FULL, self.level + REST_GAIN))
+
+    def travel_ticks(self, remaining: float, endurance: int, sleep: Sleep) -> int:
+        """Include current sleep, rest and fatigue, assuming an unobstructed route."""
         state = self
         ticks = 0
         while remaining > 1e-10:
+            ticks += 1
+            asleep = sleep.asleep
+            sleep = sleep.advance()
+            if asleep:
+                state = state.sleeping_tick()
+                continue
             distance = min(remaining, state.speed)
             state = state.advance(distance, endurance)
             remaining -= distance
-            ticks += 1
         return ticks

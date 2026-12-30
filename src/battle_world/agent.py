@@ -9,6 +9,7 @@ from .health import MAX_HP, Health
 from .navigation import footprint
 from .needs import Needs
 from .profiles import Profile
+from .sleep import MAX_DEBT, Sleep
 from .world import Position
 
 
@@ -26,6 +27,7 @@ class Agent:
     health: Health = field(default_factory=Health)
     needs: Needs = field(default_factory=Needs)
     energy: Energy = field(default_factory=Energy)
+    sleep: Sleep = field(default_factory=Sleep)
 
     def advance_survival(self, tick: int, auto_supply: bool):
         self.needs = self.needs.advance(tick)
@@ -38,7 +40,9 @@ class Agent:
     def name(self) -> str:
         return self.profile.name
 
-    def observe(self, tick: int, minutes: int) -> Observation:
+    def observe(
+        self, tick: int, minutes: int, *, nearby: int = 0, unavailable: int = 0
+    ) -> Observation:
         return Observation(
             self.profile,
             self.position,
@@ -48,6 +52,9 @@ class Agent:
             self.health,
             self.needs,
             self.energy,
+            self.sleep,
+            nearby,
+            unavailable,
         )
 
     def reserved(self) -> set[Position]:
@@ -60,6 +67,8 @@ class Agent:
         task = self.task
         if self.health.incapacitated:
             task = "Incapacitated"
+        elif self.sleep.asleep:
+            task = "Sleeping"
         elif self.energy.resting:
             task = "Resting"
         elif self.manual:
@@ -67,6 +76,7 @@ class Agent:
             task = f"En route · {remaining} step{'s' if remaining != 1 else ''}"
         return dict(
             **asdict(self.profile),
+            sleep=dict(**asdict(self.sleep), maximum=MAX_DEBT),
             energy=dict(**asdict(self.energy), speed=self.energy.speed),
             needs=dict(**asdict(self.needs), damage=self.needs.damage),
             health=dict(

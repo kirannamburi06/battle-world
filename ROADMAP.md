@@ -4,9 +4,9 @@
 
 **Target release** · v1.0.0
 
-**Current milestone** · Phase 2.6 complete · energy and fatigue
+**Current milestone** · Phase 2.7 complete · sleep and recovery
 
-**Next** · Phase 2.7, sleep and recovery
+**Next** · Phase 2.8, survivor inventories
 
 Battle World is a local-first simulation for studying how six survivors cooperate,
 compete and build communities in a damaged world. The engine enforces the rules.
@@ -49,7 +49,7 @@ demonstrates the new rule. Track completed steps here as they land.
 - [x] **2.4** Track HP, apply test injuries and recover over time. Incapacitated survivors pause and resume their route. The dashboard shows health and recovery status. Survivors sit below 25 HP with pulsing red labels. Red and green flashes show damage and healing.
 - [x] **2.5** Track hunger and thirst each tick, warn at 80% and apply damage at 100%. The dashboard offers individual meals and water plus optional automatic supplies for all survivors.
 - [x] **2.6** Charge energy by distance and endurance. Fatigued agents slow down and exhausted agents sit until rested. Display energy, allow manual rest and account for breaks in route estimates. Show energy gains with a gold pulse.
-- [ ] **2.7** Add sleep and recovery.
+- [x] **2.7** Track sleep debt separately from energy. Let controllers choose sleep from current needs, darkness and nearby activity. Support manual naps, waking on damage, sleeping animations and route resumption.
 - [ ] **2.8** Give each survivor an inventory.
 - [ ] **2.9** Introduce skills and abilities.
 - [ ] **2.10** Limit observations by vision and perception.
@@ -73,7 +73,7 @@ a behavior we should be able to demonstrate.
 | 4.5 · RL environment | Run the engine without graphics. Define seeded resets, per-agent observations, valid actions, rewards and episode endings | Run an entire episode from a fixed seed and verify that each agent sees only its permitted observations |
 | 4.6 · Single-agent RL | Train one survivor on survival tasks, track rewards and save policy checkpoints | Load a trained policy in the 3D viewer and compare survival against random and rule-based controllers on unseen seeds |
 | 4.7 · MARL | Train six survivors in one world with shared resources. Compare individual and team rewards in cooperative rescue and resource-sharing experiments | Measure survival, competition and how often a survivor shares their last water ration with a fallen ally |
-| 5 · LLM integration | Local and hosted model adapters, per-agent prompts and models, observations, goals, problem-solving, invention proposals, structured actions, validation, scheduling, failure handling, latency and token costs | An agent chooses a destination from its observations and the engine checks the action |
+| 5 · LLM integration | Local and hosted model adapters, per-agent prompts and models, observations, goals, problem-solving, invention proposals, structured actions, validation, scheduling, failure handling, latency and token costs | Compare an LLM’s choice to sleep or explore with scripted decisions under identical conditions. Validate proposals in the engine |
 | 5.5 · Hybrid LLM + RL | An LLM sets goals. A trained RL policy chooses tactical actions. The engine validates actions and uses A* for movement | Trace a goal such as finding water through action selection and execution. Compare the outcome with RL-only and LLM-only runs |
 | 6 · Memory and relationships | Short- and long-term memory, spatial and social knowledge, retrieval, summarization, forgetting, discovery records, knowledge retention, trust, reputation, fear, gratitude and rivalries | A past rescue influences a later decision and can be inspected |
 | 7 · Communication | Proximity, private and group dialogue, help, negotiation, promises, threats, deception, rumors, radios, transcripts, teaching, knowledge transfer and cultural transmission | Trace who heard a claim and whether a taught technique spreads beyond the original group |

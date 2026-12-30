@@ -8,6 +8,19 @@ The dates below are implementation dates from Git history.
 
 ## Unreleased
 
+### Phase 2.7 · Sleep and recovery
+
+- **Added** · Survivors accumulate sleep debt while awake and recover during
+  naps and overnight sleep. The dashboard shows sleepiness, Sleep and Wake
+  controls, a lying pose with closed eyes and a purple Zzz label.
+- **Added** · Controllers can propose a nap between patrol routes. The scripted
+  policy weighs sleep debt, fatigue, health, darkness, hunger, thirst and nearby
+  activity. Patrols can continue overnight while others sleep.
+- **Changed** · Arrival estimates include ongoing sleep. Sleep preserves
+  unfinished steps while hunger and thirst continue. Damage wakes sleepers.
+- **Tested** · Context-sensitive decisions, overlapping night patrols and sleep, early waking,
+  interrupted routes, health interactions and dashboard controls.
+
 ### Phase 2.6 · Energy and fatigue
 
 - **Added** · Survivors spend energy according to distance and endurance.

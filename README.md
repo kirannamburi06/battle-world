@@ -121,7 +121,7 @@ step until arrival. The next time the survivor needs a route, patrol resumes.
 - [Agent](src/battle_world/agent.py) keeps one survivor's state together.
 - [Controller](src/battle_world/controllers.py) defines `decide(observation)`.
   The observation contains the survivor's profile, last position, home, tick and
-  simulated minutes. The controller proposes `MoveTo(destination)` or `Wait()`.
+  simulated minutes. The controller proposes `MoveTo(destination)`, `Wait()` or `TakeNap()`.
 - [Preview](src/battle_world/preview.py) asks for a decision when the route is
   empty. It checks the proposal against the map and reservations before moving.
   A manual order goes through the same routing checks.
@@ -264,8 +264,41 @@ Controllers can read `observation.energy.level`, `.speed` and `.resting`.
 The survivor keeps their route and reserves the current step during a break.
 Movement can resume the tick after reaching 100. Hunger, thirst and health
 continue to change. Incapacitation takes priority over the resting pose and
-stops movement even at full energy. The clock shortcut only changes lighting.
+stops movement even at full energy. The +6h shortcut changes the clock and lighting without running the skipped ticks.
 
-Arrival estimates include fatigue and automatic breaks on a clear route.
+Arrival estimates include fatigue, breaks and any sleep already in progress.
 New orders, extra breaks, injuries and blocked paths can change the outcome.
 See the [energy tests](tests/test_energy.py) for examples.
+
+
+## Phase 2.7 · Sleep and recovery
+
+Let a survivor walk for 20 ticks, pause, select **Sleep** and step the
+simulation. The survivor lies down with a purple **Zzz** label. After 10
+sleeping ticks they wake up. Select **Wake** to interrupt a nap early.
+The **Sleepy** meter shows accumulated sleep debt as a percentage of 18 hours.
+
+- Each awake tick adds one minute of debt, including seated rest. A sleeping
+  tick clears two minutes of debt and restores up to 10 energy. Sleep ends
+  when debt reaches zero. Waking early preserves the remaining debt.
+- At each patrol decision the [controller](src/battle_world/controllers.py)
+  weighs sleep debt, physical fatigue, injury and darkness against hunger,
+  thirst and the fraction of nearby survivors who cannot patrol. If others
+  are asleep, resting or incapacitated, staying awake becomes more attractive.
+  The current neighborhood is a 32-tile radius without line-of-sight checks.
+- The scripted controller can propose `TakeNap()` between routes. Its weights
+  are tuning choices. No names, assigned shifts or clock times determine who
+  sleeps. At 18 hours the meter stops rising. The controller still chooses
+  when to sleep. A +6h lighting change affects darkness without simulating
+  six hours of debt or recovery.
+- To compare decisions on seed 731, leave automatic supplies on and patrols
+  uninterrupted. At 22:00 on day one Raven moves while Atlas sleeps. At
+  midnight Raven sleeps while Nova moves. These outcomes can change with
+  different conditions. The policy does not guarantee an overnight watch.
+- Sleep pauses decisions and movement. Survivors keep their routes and reserve
+  any unfinished step. New destinations can be queued during sleep. Hunger,
+  thirst and health still change. Damage wakes a sleeper. Incapacitation or
+  damage from unmet needs prevents sleep until the condition clears.
+
+See the [sleep rules](src/battle_world/sleep.py) and [overnight tests](tests/test_sleep.py).
+Controllers can read `observation.sleep.debt` and `observation.sleep.asleep`.

@@ -7,7 +7,7 @@ from math import hypot
 from random import Random
 
 from .agent import Agent
-from .controllers import Controller, MoveTo, PatrolController, Wait
+from .controllers import Controller, MoveTo, PatrolController, TakeNap, Wait
 from .landscape import BIOMES, CHUNK, DEFAULT_SEED, FEATURES, generate
 from .navigation import DIAGONAL, can_step, footprint, route
 from .profiles import Personality, PhysicalAttributes, Profile
@@ -96,12 +96,16 @@ class Preview:
     def _plan(
         self,
         agent: Agent,
-        action: MoveTo | Wait,
+        action: MoveTo | Wait | TakeNap,
         others: set[Position],
         *,
         manual=False,
     ):
         """The engine validates requests from both controllers and the player."""
+        if isinstance(action, TakeNap):
+            if not agent.health.incapacitated and not agent.needs.damage:
+                agent.sleep = agent.sleep.nap()
+            return
         if isinstance(action, Wait):
             return
         if not isinstance(action, MoveTo) or not isinstance(
@@ -128,7 +132,9 @@ class Preview:
         for step in agent.path:
             remaining += hypot(step.x - previous.x, step.y - previous.y)
             previous = step
-        ticks = agent.energy.travel_ticks(remaining, agent.profile.physical.endurance)
+        ticks = agent.energy.travel_ticks(
+            remaining, agent.profile.physical.endurance, agent.sleep
+        )
         unit = "step" if len(agent.path) == 1 else "steps"
         self.notice = (
             f"{agent.name} · {len(agent.path)} {unit} · {remaining:.2f} units · "
@@ -146,14 +152,41 @@ class Preview:
             others = occupied - agent.reserved()
             agent.motion.clear()
             agent.advance_survival(self.tick, self.auto_supply)
+            interrupted = agent.health.incapacitated or bool(agent.needs.damage)
+            sleeping = agent.sleep.asleep and not interrupted
+            agent.sleep = agent.sleep.advance(interrupted=interrupted)
+            if sleeping:
+                agent.energy = agent.energy.sleeping_tick()
+                continue
             # Keep the current edge reserved, including partial diagonal steps.
             endurance = agent.profile.physical.endurance
             if agent.health.incapacitated or agent.energy.resting:
                 agent.energy = agent.energy.advance(0, endurance)
                 continue
             if not agent.path:
-                action = agent.controller.decide(agent.observe(self.tick, self.minutes))
+                neighbors = [
+                    other
+                    for other in self.agents
+                    if other is not agent
+                    and hypot(other.position.x - point.x, other.position.y - point.y)
+                    <= 32
+                ]
+                unavailable = sum(
+                    other.sleep.asleep
+                    or other.health.incapacitated
+                    or other.energy.resting
+                    for other in neighbors
+                )
+                obs = agent.observe(
+                    self.tick,
+                    self.minutes,
+                    nearby=len(neighbors),
+                    unavailable=unavailable,
+                )
+                action = agent.controller.decide(obs)
                 self._plan(agent, action, others)
+                if agent.sleep.asleep:
+                    continue
             path = agent.path
             budget = agent.energy.speed
             while path and budget > 1e-10:
@@ -204,13 +237,30 @@ class Preview:
         elif action == "toggle-supply":
             self.auto_supply = not self.auto_supply
             self.notice = "Automatic supplies " + ("on" if self.auto_supply else "off")
-        elif action.startswith(("eat:", "drink:", "injure:", "rest:")):
+        elif action.startswith(
+            ("eat:", "drink:", "injure:", "rest:", "sleep:", "wake:")
+        ):
             command, _, target = action.partition(":")
             agent = next((a for a in self.agents if a.profile.id == target), None)
             if agent is None:
                 self.notice = "Unknown survivor"
                 return
+            if command == "wake":
+                agent.sleep = agent.sleep.wake()
+                self.notice = f"{agent.name} · Awake"
+                return
+            if command == "sleep":
+                if agent.health.incapacitated or agent.needs.damage:
+                    self.notice = f"{agent.name} needs care before sleeping"
+                    return
+                agent.sleep = agent.sleep.nap()
+                status = "Sleeping" if agent.sleep.asleep else "Fully rested"
+                self.notice = f"{agent.name} · {status}"
+                return
             if command == "rest":
+                if agent.sleep.asleep:
+                    self.notice = f"{agent.name} is sleeping"
+                    return
                 if agent.health.incapacitated:
                     self.notice = f"{agent.name} is incapacitated"
                     return
@@ -228,6 +278,7 @@ class Preview:
                 return
             before = agent.health.hp
             agent.health = agent.health.damage(25)
+            agent.sleep = agent.sleep.wake()
             lost = before - agent.health.hp
             self.notice = (
                 f"{agent.name} · Test injury · −{lost} HP · "

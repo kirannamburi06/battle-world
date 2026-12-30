@@ -57,7 +57,9 @@ export function survivor(
     rock,
   );
 
-  for (const s of [-1, 1]) part(s * 0.16, 2, 0.375, 0.08, 0.1, 0.08, "#281c21");
+  const eyes = [-1, 1].map((s) =>
+    part(s * 0.16, 2, 0.375, 0.08, 0.1, 0.08, "#281c21"),
+  );
   // Attach parts in their standing positions, then rotate around anatomical pivots.
   function joint(parent: T.Group, x: number, y: number, z = 0) {
     const pivot = new T.Group();
@@ -83,6 +85,10 @@ export function survivor(
     boot.attach(part(s * 0.22, 0.122, 0.05, 0.364, 0.24, 0.59, "#201f1e"));
     return { shoulder, hip, knee, boot, s };
   });
+  // Rotate only the figure. Selection and recovery rings stay on the ground.
+  const figure = new T.Group();
+  figure.add(...body.children.slice());
+  body.add(figure);
   const ring = new T.Mesh(
     new T.RingGeometry(0.88, 0.98, 32),
     new T.MeshBasicMaterial({ color: 0xffed97, side: T.DoubleSide }),
@@ -122,6 +128,8 @@ export function survivor(
   let hp: number | undefined,
     down = false,
     resting = false,
+    sleeping = false,
+    recline = 0,
     seated = 0,
     flashStart = -Infinity;
   function updateHealth(
@@ -130,12 +138,15 @@ export function survivor(
     now: number,
     initialTick: boolean,
     rest = false,
+    asleep = false,
   ) {
     down = health.incapacitated;
-    resting = rest;
+    sleeping = asleep && !down;
+    resting = rest && !sleeping;
     if (reset || hp === undefined || (initialTick && health.hp > hp)) {
       flashStart = -Infinity;
       seated = Number(down || resting);
+      recline = Number(sleeping);
     } else if (health.hp !== hp) {
       flashStart = now;
       pulse.material.color.setHex(health.hp < hp ? 0xff2028 : 0x21ff76);
@@ -176,6 +187,21 @@ export function survivor(
         seated + elapsed * 3,
       );
     const sit = T.MathUtils.smoothstep(seated, 0, 1);
+    const goal = Number(sleeping);
+    recline = reduced
+      ? goal
+      : T.MathUtils.clamp(goal, recline - elapsed * 2, recline + elapsed * 2);
+    const lie = T.MathUtils.smoothstep(recline, 0, 1);
+    for (const eye of eyes)
+      eye.scale.set(0.08 + 0.04 * lie, 0.1 - 0.08 * lie, 0.08);
+    const angle = (lie * Math.PI) / 2;
+    figure.rotation.z = angle;
+    const breath = reduced ? 0 : Math.sin(now * 0.002) * 0.02;
+    figure.position.set(
+      Math.sin(angle) * 1.23,
+      Math.sin(angle) * (0.61 + breath),
+      0,
+    );
     // Project the two leg segments onto the vertical axis so the
     // boots stay on the ground as the knees bend.
     const thigh = -1.94 * sit;
@@ -185,12 +211,19 @@ export function survivor(
     head.rotation.x = (down ? 0.32 : 0.08) * sit;
     for (const { hip, knee, boot, shoulder, s } of limbs) {
       hip.position.y = upper.position.y;
-      hip.rotation.x = thigh - s * stride * (1 - sit);
-      knee.rotation.x = shin - thigh;
+      hip.rotation.x = thigh - s * stride * (1 - sit) - 0.48 * lie;
+      knee.rotation.x = shin - thigh + 0.82 * lie;
       boot.rotation.x = -shin;
-      shoulder.rotation.x = -1.08 * sit;
+      shoulder.rotation.x = -1.08 * sit - 1.15 * lie;
     }
     return sit;
   }
-  return { body, ring, updateHealth, updateEnergy, animate };
+  return {
+    body,
+    ring,
+    lying: () => T.MathUtils.smoothstep(recline, 0, 1),
+    updateHealth,
+    updateEnergy,
+    animate,
+  };
 }

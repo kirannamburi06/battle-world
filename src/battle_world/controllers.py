@@ -1,6 +1,7 @@
 """A controller sees immutable input and proposes one action at a time."""
 
 from dataclasses import dataclass
+from math import cos, tau
 from random import Random
 from typing import Protocol
 
@@ -8,6 +9,7 @@ from .energy import Energy
 from .health import Health
 from .needs import Needs
 from .profiles import Profile
+from .sleep import MAX_DEBT, Sleep
 from .world import Position
 
 
@@ -21,6 +23,9 @@ class Observation:
     health: Health
     needs: Needs
     energy: Energy
+    sleep: Sleep
+    nearby: int = 0
+    unavailable: int = 0
 
     @property
     def name(self) -> str:
@@ -37,10 +42,15 @@ class Wait:
     """Stay in place until the next decision tick."""
 
 
+@dataclass(frozen=True, slots=True)
+class TakeNap:
+    """Request sleep instead of choosing another destination."""
+
+
 class Controller(Protocol):
     label: str
 
-    def decide(self, observation: Observation) -> MoveTo | Wait: ...
+    def decide(self, observation: Observation) -> MoveTo | Wait | TakeNap: ...
 
 
 @dataclass(slots=True)
@@ -50,7 +60,9 @@ class PatrolController:
     rng: Random
     label = "Patrol"
 
-    def decide(self, observation: Observation) -> MoveTo | Wait:
+    def decide(self, observation: Observation) -> MoveTo | Wait | TakeNap:
+        if self.prefers_sleep(observation):
+            return TakeNap()
         traits = observation.profile.personality
         if self.rng.randrange(20) < traits.caution:
             return Wait()
@@ -61,3 +73,18 @@ class PatrolController:
                 observation.home.y + self.rng.randint(-reach, reach),
             )
         )
+
+    @staticmethod
+    def prefers_sleep(obs: Observation) -> bool:
+        """Compare the benefits of sleep and staying active at this decision."""
+        darkness = max(0.0, cos(tau * (obs.minutes % 1440) / 1440))
+        fatigue = 1 - obs.energy.level / 100
+        injury = 1 - obs.health.hp / 100
+        urgency = max(obs.needs.hunger, obs.needs.thirst) / 100
+        coverage_gap = obs.unavailable / obs.nearby if obs.nearby else 0.0
+        # Initial tuning for the scripted baseline. No shift or bedtime per agent.
+        sleep_value = (
+            obs.sleep.debt / MAX_DEBT + 0.38 * fatigue + 0.18 * darkness + 0.15 * injury
+        )
+        patrol_value = 0.84 + 0.42 * coverage_gap + 0.35 * urgency**4
+        return sleep_value > patrol_value

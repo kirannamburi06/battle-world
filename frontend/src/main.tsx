@@ -30,6 +30,7 @@ import { mountWorld } from "./terrain";
 import "./style.css";
 
 type Agent = {
+  sleep: { debt: number; maximum: number; asleep: boolean };
   energy: { level: number; resting: boolean; speed: number };
   needs: { hunger: number; thirst: number; damage: number };
   health: {
@@ -411,6 +412,7 @@ function Session({
                   key={a.id}
                   title={"Locate " + a.name}
                   data-down={a.health.incapacitated}
+                  data-asleep={a.sleep.asleep}
                   aria-label={
                     a.health.incapacitated
                       ? a.name + " · Incapacitated"
@@ -424,7 +426,11 @@ function Session({
                 >
                   <strong>
                     {a.name}
-                    {a.energy.resting && !a.health.incapacitated && " · REST"}
+                    {a.sleep.asleep
+                      ? " · Zzz"
+                      : a.energy.resting &&
+                        !a.health.incapacitated &&
+                        " · REST"}
                   </strong>
                 </button>
               ))}
@@ -778,12 +784,41 @@ function Session({
                         disabled={
                           !online ||
                           a.health.incapacitated ||
+                          a.sleep.asleep ||
                           a.energy.resting ||
                           a.energy.level === 100
                         }
                         onClick={() => send("rest:" + a.id)}
                       >
                         Rest
+                      </button>
+                    </div>
+                    <div
+                      data-need="sleep"
+                      title="Sleepiness increases while awake. Sleep reduces it by two minutes per tick."
+                    >
+                      <Moon size={14} />
+                      <span>Sleepy</span>
+                      <progress
+                        aria-label={a.name + " sleepiness"}
+                        value={a.sleep.debt}
+                        max={a.sleep.maximum}
+                      />
+                      <b>
+                        {Math.ceil((a.sleep.debt * 100) / a.sleep.maximum)}%
+                      </b>
+                      <button
+                        disabled={
+                          !online ||
+                          a.health.incapacitated ||
+                          (!a.sleep.asleep &&
+                            (!a.sleep.debt || !!a.needs.damage))
+                        }
+                        onClick={() =>
+                          send((a.sleep.asleep ? "wake:" : "sleep:") + a.id)
+                        }
+                      >
+                        {a.sleep.asleep ? "Wake" : "Sleep"}
                       </button>
                     </div>
                     {(["hunger", "thirst"] as const).map((need) => {
