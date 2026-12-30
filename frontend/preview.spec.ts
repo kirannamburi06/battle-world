@@ -37,6 +37,19 @@ test("live preview controls", async ({ page }) => {
     "agility10/10",
     "endurance7/10",
   ]);
+  const hp = page.getByRole("progressbar", { name: "Nova health" });
+  await expect(hp).toHaveAttribute("value", "100");
+  await page.getByRole("button", { name: "Test injury −25 HP" }).click();
+  await expect(hp).toHaveAttribute("value", "75");
+  await expect(page.locator(".notice")).toContainText("Nova");
+  await page.screenshot({ path: "test-results/health.png", fullPage: true });
+  for (let step = 1; step <= 4; step++) {
+    await page.getByTitle("Advance one tick and pause").click();
+    await expect(page.locator(".live")).toContainText(
+      "TICK " + (tick + 1 + step),
+    );
+    await expect(hp).toHaveAttribute("value", step === 4 ? "80" : "75");
+  }
   await page.getByText("4×").click();
   await expect(page.locator(".active")).toHaveText("4×");
   await page.getByTitle("Zoom in").click();
@@ -164,4 +177,71 @@ test("smoothing stays inside the turning cell and preserves endpoints", () => {
   expect(midway.y).toBeGreaterThan(0);
   expect(Math.hypot(midway.x - b.x, midway.y - b.y)).toBeLessThan(0.24);
   expect(sampleTick([a], 0.75)).toEqual(a);
+});
+
+test("injured survivor sits, then resumes at 25 HP", async ({ page }) => {
+  await page.goto("http://127.0.0.1:8000");
+  await expect(page.locator(".marker")).toHaveCount(6, { timeout: 15000 });
+  await page.getByTitle("Pause", { exact: true }).click();
+  await page.locator(".row").first().click();
+  for (let i = 0; i < 3; i++) await page.getByTitle("Zoom in").click();
+  const label = page.getByTitle("Locate Atlas");
+  const hp = page.getByRole("progressbar", { name: "Atlas health" });
+  for (const value of [75, 50, 25, 0]) {
+    await page.getByRole("button", { name: "Test injury −25 HP" }).click();
+    await expect(hp).toHaveAttribute("value", String(value));
+    await expect(label).toHaveAttribute("data-down", String(value === 0));
+  }
+  await expect(label.locator("strong")).toHaveCSS("animation-name", "distress");
+  await page.locator(".map").screenshot({ path: "test-results/damage.png" });
+  await page.waitForTimeout(850);
+  await page.locator(".map").screenshot({ path: "test-results/seated.png" });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(label.locator("strong")).toHaveCSS("animation-name", "none");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  for (const value of [0, 0, 0, 5, 10, 15, 20, 25]) {
+    await page.getByTitle("Advance one tick and pause").click();
+    await expect(hp).toHaveAttribute("value", String(value));
+  }
+  await expect(label).toHaveAttribute("data-down", "false");
+  await page.locator(".map").screenshot({ path: "test-results/healing.png" });
+  await page.waitForTimeout(900);
+  await page.locator(".map").screenshot({ path: "test-results/upright.png" });
+});
+
+import { survivor } from "./src/survivor";
+import * as T from "three";
+
+test("health effects follow HP changes and expire without replaying", () => {
+  const model = survivor(
+    "#ffa050",
+    0,
+    new T.BoxGeometry(),
+    new T.IcosahedronGeometry(),
+  );
+  const mesh = model.body.getObjectByProperty("type", "Mesh") as T.Mesh<
+    T.BufferGeometry,
+    T.MeshLambertMaterial
+  >;
+  const full = { hp: 100, incapacitated: false },
+    hurt = { hp: 0, incapacitated: true };
+  model.updateHealth(full, true, 0, true);
+  expect(model.animate(0, 0, 0.1, false)).toBe(0);
+  model.updateHealth(hurt, false, 10, true);
+  model.animate(100, 0, 0.1, false);
+  expect(mesh.material.emissive.r).toBeGreaterThan(mesh.material.emissive.g);
+  expect(mesh.material.emissiveIntensity).toBeGreaterThan(0);
+  model.updateHealth(hurt, false, 800, true);
+  for (let i = 0; i < 4; i++) model.animate(810 + i * 100, 0, 0.1, false);
+  expect(model.animate(1250, 0, 0.1, false)).toBe(1);
+  expect(mesh.material.emissiveIntensity).toBe(0);
+  model.updateHealth({ hp: 5, incapacitated: true }, false, 1300, false);
+  expect(model.animate(1350, 0, 0.05, false)).toBe(1);
+  expect(mesh.material.emissive.g).toBeGreaterThan(mesh.material.emissive.r);
+  expect(mesh.material.emissiveIntensity).toBeGreaterThan(0);
+  model.updateHealth({ hp: 25, incapacitated: false }, false, 1400, false);
+  expect(model.animate(1400, 0, 0, true)).toBe(0);
+  model.updateHealth(full, true, 1500, true);
+  model.animate(1500, 0, 0, false);
+  expect(mesh.material.emissiveIntensity).toBe(0);
 });

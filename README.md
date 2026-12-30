@@ -179,3 +179,30 @@ receives a copy in each survivor's `physical` field.
 These are fixed base scores. They stay the same across resets and seeds.
 Patrol decisions, walking speed and arrival times still follow Phase 2.2
 rules. Future systems can use the ratings when resolving actions.
+
+## Phase 2.4 · Health, damage and recovery
+
+Pause, select Nova and click **Test injury −25 HP**. Her health drops from
+100 to 75. Use **Advance one tick and pause** three times. Health stays
+at 75 while the delay counts down. The fourth tick raises health to 80.
+After eight ticks she is back at 100. Restarting restores all survivors.
+
+- [Health](src/battle_world/health.py) caps HP between 0 and 100. Each hit
+  that removes HP restarts the three-tick delay. Recovery adds 5 HP per
+  tick after that delay, even while moving. Changing lighting alone has no effect.
+- Below 25 HP, survivors are incapacitated. They hold their current position
+  and route, skip controller decisions and reject new movement orders. They
+  resume on the tick they reach 25 HP. Four test hits while paused let you
+  try this from full health. Zero HP is temporary. Permanent death is planned
+  for Phase 8.
+- Controllers can read `observation.health.hp` without modifying it. The
+  [engine](src/battle_world/preview.py) updates health before movement.
+  The test button only affects the selected survivor in the current preview.
+  Combat and environmental hazards are still future work.
+
+
+In the 3D view, losing HP triggers a red flash and an expanding ring. Each
+healing tick produces a green pulse. Below 25 HP the survivor sits down and
+their name pulses red beside a cross. They stand again at 25 HP. With reduced
+motion enabled, labels stay steady, pose changes are immediate and the rings
+stay the same size.

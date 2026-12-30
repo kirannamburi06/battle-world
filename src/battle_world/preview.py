@@ -144,6 +144,10 @@ class Preview:
             # Earlier movements stay reserved for this tick to prevent crossings.
             others = occupied - agent.reserved()
             agent.motion.clear()
+            agent.health = agent.health.advance()
+            # Keep the current edge reserved, including partial diagonal steps.
+            if agent.health.incapacitated:
+                continue
             if not agent.path:
                 action = agent.controller.decide(agent.observe(self.tick, self.minutes))
                 self._plan(agent, action, others)
@@ -192,6 +196,19 @@ class Preview:
             self.__init__(self.land.seed, self.controller_factory)
         elif action == "clock":
             self.minutes += 360
+        elif action.startswith("injure:"):
+            target = action.removeprefix("injure:")
+            agent = next((a for a in self.agents if a.profile.id == target), None)
+            if agent is None:
+                self.notice = "Unknown survivor"
+                return
+            before = agent.health.hp
+            agent.health = agent.health.damage(25)
+            lost = before - agent.health.hp
+            self.notice = (
+                f"{agent.name} · Test injury · −{lost} HP · "
+                f"{agent.health.hp} HP remaining"
+            )
         elif action.startswith("goto:"):
             try:
                 target, x, y = action[5:].split(",")
@@ -202,6 +219,9 @@ class Preview:
                     agent = next(a for a in self.agents if a.profile.id == target)
             except (ValueError, TypeError, IndexError, StopIteration):
                 self.notice = "Invalid destination"
+                return
+            if agent.health.incapacitated:
+                self.notice = f"{agent.name} is incapacitated"
                 return
             others = set().union(*(a.reserved() for a in self.agents if a is not agent))
             self._plan(agent, MoveTo(goal), others, manual=True)

@@ -8,6 +8,18 @@ The dates below are implementation dates from Git history.
 
 ## Unreleased
 
+### Phase 2.4 · Health, damage and recovery
+
+- **Added** · Each survivor starts at 100 HP. The dashboard shows a health
+  bar, recovery status and a test injury control. Controllers receive read-only health.
+- **Added** · Damage delays healing for three ticks. Recovery then restores
+  5 HP per tick. Survivors below 25 HP hold their route until they recover.
+- **Added** · Incapacitated survivors sit and their names pulse red. Brief
+  red and green effects mark damage and healing. The viewer respects the
+  system setting for reduced motion.
+- **Tested** · Damage limits, repeated injuries, recovery timing, reset,
+  dashboard updates and interrupted diagonal movement.
+
 ### Phase 2.3 · Physical attributes
 
 - **Added** · Each survivor has fixed strength, agility and endurance scores.

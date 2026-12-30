@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from random import Random
 from typing import Protocol
 
+from .health import Health
 from .profiles import Profile
 from .world import Position
 
@@ -15,6 +16,7 @@ class Observation:
     home: Position
     tick: int
     minutes: int
+    health: Health
 
     @property
     def name(self) -> str:

@@ -680,3 +680,67 @@ body:has(.cinema) {
     500 10px "IBM Plex Mono",
     monospace;
 }
+
+.health,
+.healthActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #a2e2c0;
+  font-size: 11px;
+  width: 100%;
+}
+.health[data-down="true"] {
+  color: #ff9785;
+}
+.health progress {
+  flex: 1;
+  min-width: 0;
+  height: 7px;
+  border: none;
+  border-radius: 4px;
+  overflow: hidden;
+  accent-color: currentColor;
+}
+.health progress::-webkit-progress-bar {
+  background: #524b40;
+}
+.health progress::-webkit-progress-value {
+  background: currentColor;
+}
+.healthActions {
+  box-sizing: border-box;
+  justify-content: space-between;
+  padding: 8px 12px 8px 16px;
+  background: #24231e;
+  box-shadow: inset 3px 0 var(--gold);
+  border-bottom: 1px solid var(--edge);
+  color: #d2d6cd;
+}
+.healthActions button {
+  padding: 8px;
+  background: #452d27;
+  color: #ffb6a5;
+}
+
+.marker[data-down="true"] strong {
+  color: #ff6868;
+  background: #260c10f5;
+  border: 1px solid #ff5050;
+  animation: distress 1.4s ease-in-out infinite;
+}
+.marker[data-down="true"] strong::before {
+  content: "✚ ";
+}
+@keyframes distress {
+  50% {
+    color: #ffb2ad;
+    box-shadow: 0 0 10px #ff2727;
+    background: #620f16;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marker[data-down="true"] strong {
+    animation: none;
+  }
+}

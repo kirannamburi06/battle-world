@@ -1,3 +1,4 @@
+import { survivor, type VisibleHealth } from "./survivor";
 import { skyline } from "./skyline";
 import { sampleTick, turnTowards } from "./motion";
 import * as T from "three";
@@ -51,73 +52,11 @@ export function mountWorld(
     sun.intensity = 0.49 + light * 3.35;
     sun.color.setHex(0x91b9ff).lerp(new T.Color(0xffdb9c), light);
   }
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   const agents = colors.map((color, i) => {
-    const body = new T.Group();
-    const part = (
-      x: number,
-      y: number,
-      z: number,
-      w: number,
-      h: number,
-      d: number,
-      tint: string,
-      geo: T.BufferGeometry = box,
-    ) => {
-      const m = new T.Mesh(
-        geo,
-        new T.MeshLambertMaterial({ color: tint, flatShading: true }),
-      );
-      m.position.set(x, y, z);
-      m.scale.set(w, h, d);
-      m.castShadow = true;
-      body.add(m);
-      return m;
-    };
-    const skin = [
-      "#c88756",
-      "#ad6845",
-      "#edb980",
-      "#955337",
-      "#df925a",
-      "#c5824c",
-    ][i];
-    part(0, 1.2, 0, 0.86, 0.96, 0.57, color);
-    part(0, 1.25, -0.39, 0.8, 0.78, 0.4, "#51382a");
-    part(0, 1.22, -0.59, 0.68, 0.44, 0.14, "#895738");
-    for (const sign of [-1, 1]) {
-      part(sign * 0.298, 1.29, 0.294, 0.085, 0.77, 0.04, "#432f23");
-      part(sign * 0.22, 0.122, 0.05, 0.364, 0.24, 0.59, "#201f1e");
-    }
-    part(0, 1.99, 0, 0.86, 0.9, 0.82, skin, rock);
-    part(
-      0,
-      2.29,
-      -0.05,
-      0.93,
-      0.55,
-      0.88,
-      ["#492e25", "#302123", "#ddd0bc", "#291f26", "#a04127", "#63482f"][i],
-      rock,
-    );
-    const legs = [];
-    for (const s of [-1, 1]) {
-      part(s * 0.51, 1.24, 0, 0.25, 0.7, 0.48, color);
-      part(s * 0.51, 0.83, 0, 0.23, 0.25, 0.33, skin);
-      part(s * 0.16, 2, 0.375, 0.08, 0.1, 0.08, "#281c21");
-      const leg = part(s * 0.22, 0.44, 0, 0.33, 0.86, 0.42, "#293143");
-      legs.push(leg);
-    }
-    const ring = new T.Mesh(
-      new T.RingGeometry(0.88, 0.98, 32),
-      new T.MeshBasicMaterial({ color: 0xffed97, side: T.DoubleSide }),
-    );
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.12;
-    body.add(ring);
-    scene.add(body);
-    body.scale.setScalar(0.222);
-    body.visible = false;
-    return { body, ring, legs };
+    const model = survivor(color, i, box, rock);
+    scene.add(model.body);
+    return model;
   });
   let selected = 0,
     angle = 0,
@@ -197,7 +136,7 @@ export function mountWorld(
     }
     const labels = host.parentElement!.querySelectorAll<HTMLElement>(".marker");
     samples.forEach((point, i) => {
-      const { body, legs, ring } = agents[i];
+      const { body, ring } = agents[i];
       const { x, z } = toScene(point, atlas.meta.world);
       const track = tracks[i];
       const stride =
@@ -215,11 +154,10 @@ export function mountWorld(
         body.userData.heading,
         elapsed,
       );
-      legs[0].rotation.x = stride;
-      legs[1].rotation.x = -stride;
+      const sit = agents[i].animate(now, stride, elapsed, reduced.matches);
       ring.visible = i === selected && !host.closest(".cinema");
       pos.copy(body.position);
-      pos.y += 0.57;
+      pos.y += 0.57 - 0.14 * sit;
       pos.project(camera);
       const el = labels[i];
       if (el) {
@@ -270,7 +208,7 @@ export function mountWorld(
     },
     update(data: {
       world: Grid;
-      agents: (Position & { motion: Position[] })[];
+      agents: (Position & { motion: Position[]; health: VisibleHealth })[];
       running: boolean;
       speed: number;
       minutes: number;
@@ -278,9 +216,14 @@ export function mountWorld(
     }) {
       daylight(data.minutes);
       running = data.running;
+      // Injuries can arrive while paused, without advancing the tick.
+      const now = performance.now();
+      const reset = lastTick < 0 || data.tick < lastTick;
+      data.agents.forEach((a, i) =>
+        agents[i].updateHealth(a.health, reset, now, data.tick === 0),
+      );
       // Acknowledging a speed or destination command must not replay a tick.
       if (data.tick === lastTick) return;
-      const reset = data.tick === 0 || lastTick < 0;
       tracks = data.agents.map((agent, i) => {
         const current = { x: agent.x, y: agent.y };
         if (reset) {

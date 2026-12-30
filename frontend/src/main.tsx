@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Maximize,
@@ -27,6 +27,12 @@ import { mountWorld } from "./terrain";
 import "./style.css";
 
 type Agent = {
+  health: {
+    hp: number;
+    maximum: number;
+    cooldown: number;
+    incapacitated: boolean;
+  };
   id: string;
   physical: { strength: number; agility: number; endurance: number };
   personality: { curiosity: number; caution: number };
@@ -398,6 +404,12 @@ function Session({
                 <button
                   key={a.id}
                   title={"Locate " + a.name}
+                  data-down={a.health.incapacitated}
+                  aria-label={
+                    a.health.incapacitated
+                      ? a.name + " · Incapacitated"
+                      : a.name
+                  }
                   onClick={() => pick(a.id)}
                   className={"marker " + (selected === i ? "chosen" : "")}
                   style={{
@@ -563,7 +575,12 @@ function Session({
               <span>{tile.heat}°C</span>
               <span>Moisture {tile.wet}%</span>
               <button
-                disabled={!online || !focused || tile.blocked}
+                disabled={
+                  !online ||
+                  !focused ||
+                  focused.health.incapacitated ||
+                  tile.blocked
+                }
                 onClick={() => {
                   if (focused && pin && pin !== "outside")
                     send("goto:" + focused.id + "," + pin.x + "," + pin.y);
@@ -633,73 +650,104 @@ function Session({
             <Users /> SURVIVORS <small>{frame?.agents.length ?? 0} / 6</small>
           </h2>
           {frame?.agents.map((a, i) => (
-            <button
-              className={"row " + (i === selected ? "selected" : "")}
-              key={a.id}
-              aria-pressed={i === selected}
-              onClick={() => select(i)}
-            >
-              <div className="icon" style={{ background: colors[i] + "20" }}>
-                <Sprite index={i} />
-              </div>
-              <div>
-                <h3>
-                  {a.name} <span className="identity">{a.id}</span>
-                </h3>
-                <div>{a.task}</div>
-              </div>
-              <ChevronRight size={16} color={colors[i]} />
-              {i === selected && (
-                <>
-                  <div className="detail">
-                    CURIOSITY{" "}
-                    <span className="trait">
-                      <i
-                        style={{ width: a.personality.curiosity * 10 + "%" }}
+            <Fragment key={a.id}>
+              <button
+                className={"row " + (i === selected ? "selected" : "")}
+                aria-pressed={i === selected}
+                onClick={() => select(i)}
+              >
+                <div className="icon" style={{ background: colors[i] + "20" }}>
+                  <Sprite index={i} />
+                </div>
+                <div>
+                  <h3>
+                    {a.name} <span className="identity">{a.id}</span>
+                  </h3>
+                  <div>{a.task}</div>
+                </div>
+                <ChevronRight size={16} color={colors[i]} />
+                {i === selected && (
+                  <>
+                    <span className="health" data-down={a.health.incapacitated}>
+                      <span>HEALTH</span>
+                      <progress
+                        aria-label={a.name + " health"}
+                        value={a.health.hp}
+                        max={a.health.maximum}
                       />
+                      <b>
+                        {a.health.hp}/{a.health.maximum} HP
+                      </b>
                     </span>
-                    <b>{a.personality.curiosity}/10</b>
-                  </div>
-                  <div className="detail">
-                    CAUTION{" "}
-                    <span className="trait">
-                      <i style={{ width: a.personality.caution * 10 + "%" }} />
+                    <div className="detail">
+                      CURIOSITY{" "}
+                      <span className="trait">
+                        <i
+                          style={{ width: a.personality.curiosity * 10 + "%" }}
+                        />
+                      </span>
+                      <b>{a.personality.curiosity}/10</b>
+                    </div>
+                    <div className="detail">
+                      CAUTION{" "}
+                      <span className="trait">
+                        <i
+                          style={{ width: a.personality.caution * 10 + "%" }}
+                        />
+                      </span>
+                      <b>{a.personality.caution}/10</b>
+                    </div>
+                    <span className="physical">
+                      {(["strength", "agility", "endurance"] as const).map(
+                        (stat) => (
+                          <span key={stat}>
+                            {stat}
+                            <strong>
+                              {a.physical[stat]}
+                              <small>/10</small>
+                            </strong>
+                          </span>
+                        ),
+                      )}
                     </span>
-                    <b>{a.personality.caution}/10</b>
-                  </div>
-                  <span className="physical">
-                    {(["strength", "agility", "endurance"] as const).map(
-                      (stat) => (
-                        <span key={stat}>
-                          {stat}
-                          <strong>
-                            {a.physical[stat]}
-                            <small>/10</small>
-                          </strong>
-                        </span>
-                      ),
-                    )}
+                    <div className="detail">
+                      CONTROLLER <b className="controller">{a.controller}</b>
+                    </div>
+                    <div className="detail">
+                      <Activity size={15} /> LAST TILE{" "}
+                      <b>
+                        X {a.x} · Y {a.y}
+                      </b>
+                    </div>
+                    <div className="detail">
+                      DESTINATION{" "}
+                      <b className="destination">
+                        {a.destination
+                          ? `X ${a.destination.x} · Y ${a.destination.y}`
+                          : "—"}
+                      </b>
+                    </div>
+                  </>
+                )}
+              </button>
+              {selected === i && (
+                <div className="healthActions">
+                  <span>
+                    {a.health.cooldown
+                      ? "Heal delay · " + a.health.cooldown + "t"
+                      : a.health.hp === a.health.maximum
+                        ? "Full health"
+                        : "Recovering"}
                   </span>
-                  <div className="detail">
-                    CONTROLLER <b className="controller">{a.controller}</b>
-                  </div>
-                  <div className="detail">
-                    <Activity size={15} /> LAST TILE{" "}
-                    <b>
-                      X {a.x} · Y {a.y}
-                    </b>
-                  </div>
-                  <div className="detail">
-                    DESTINATION{" "}
-                    <b className="destination">
-                      {a.destination
-                        ? `X ${a.destination.x} · Y ${a.destination.y}`
-                        : "—"}
-                    </b>
-                  </div>
-                </>
+                  <button
+                    disabled={!online || a.health.hp === 0}
+                    onClick={() => send("injure:" + a.id)}
+                  >
+                    Test injury −25 HP
+                  </button>
+                </div>
               )}
-            </button>
+            </Fragment>
           ))}
           <footer>8-WAY A* · SCRIPTED PATROLS</footer>
         </aside>
