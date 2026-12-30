@@ -32,8 +32,8 @@ def test_profile_capacity_and_isolated_snapshots():
         obs.inventory.water = 0
     sim.snapshot()["agents"][0]["inventory"]["items"]["water"]["count"] = 0
     sim.command("unpack:BW-001,water")
-    assert atlas.inventory.water == 13
-    assert nova.inventory.water == obs.inventory.water == 14
+    assert atlas.inventory.water == 2
+    assert nova.inventory.water == obs.inventory.water == 3
     sim.command("reset")
     assert sim.agents[0].inventory == obs.inventory
 
@@ -41,7 +41,7 @@ def test_profile_capacity_and_isolated_snapshots():
 def test_preview_limits_and_invalid_commands():
     sim = Preview()
     nova = sim.agents[1]
-    for _ in range(6):
+    for _ in range(17):
         sim.command("pack:BW-002,water")
     assert nova.inventory.weight == 11750
     sim.command("pack:BW-002,water")
@@ -63,29 +63,32 @@ def test_use_requires_both_need_and_stock():
     a = sim.agents[0]
     sim.command("eat:BW-001")
     sim.command("drink:BW-001")
-    assert a.inventory.weight == 8750
+    assert a.inventory.weight == 3250
     a.needs = Needs(1, 90)
     sim.command("eat:BW-001")
     sim.command("drink:BW-001")
     assert a.needs == Needs(0, 40)
-    assert a.inventory.weight == 8000
+    assert a.inventory.weight == 2500
     a.inventory = Inventory(a.inventory.capacity)
     sim.command("drink:BW-001")
     sim.command("unpack:BW-001,ration")
     assert a.needs.thirst == 40 and a.inventory.weight == 0
 
 
-def test_first_day_and_empty_backpack_damage():
+def test_water_runs_out_before_food_and_resupply_stops_damage():
     sim = Preview()
-    for _ in range(1440):
+    assert all(a.inventory.water == 3 and a.inventory.ration == 7 for a in sim.agents)
+    for tick in range(1, 501):
         sim.advance()
+        if tick in (160, 260, 360):
+            expected = {160: 2, 260: 1, 360: 0}[tick]
+            assert all(a.inventory.water == expected for a in sim.agents)
+        if tick == 499:
+            assert all(a.health.hp == 100 for a in sim.agents)
     assert all(
-        a.inventory.water == 1 and a.inventory.ration == 1 and a.health.hp == 100
+        a.inventory.water == 0 and a.inventory.ration == 6 and a.health.hp == 98
         for a in sim.agents
     )
-    for _ in range(160):
-        sim.advance()
-    assert all(a.inventory.weight == 0 and a.health.hp == 98 for a in sim.agents)
     sim.command("pack:BW-001,water")
     sim.advance()
     assert sim.agents[0].needs.thirst == 50

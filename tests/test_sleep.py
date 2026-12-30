@@ -12,6 +12,9 @@ from battle_world.world import Position
 
 def test_night_patrol_overlaps_sleep_and_survivors_wake():
     sim = Preview(731)
+    # Isolate sleep decisions from dehydration over a full day.
+    for agent in sim.agents:
+        agent.inventory = replace(agent.inventory, water=14)
     slept, woke = set(), set()
     overlap = False
     for _ in range(1440):

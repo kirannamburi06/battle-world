@@ -28,14 +28,14 @@ def test_trial_and_recovery():
     original = a.inventory
     sim.command("step")
     assert n.decision == "Gave water to Atlas"
-    assert n.inventory.water == 13 and a.inventory == original
+    assert n.inventory.water == 2 and a.inventory == original
     assert a.needs.thirst == 50 and a.health == Health(8, 3)
     assert n.gesture == "give-water" and a.gesture == "receive-water"
     for _ in range(7):
         sim.advance()
     assert a.health == Health(28)
     sim.command("reset")
-    assert sim.auto_supply and sim.agents[1].inventory.water == 14
+    assert sim.auto_supply and sim.agents[1].inventory.water == 3
     assert sim.agents[1].controller.label == "Patrol"
 
 
@@ -43,7 +43,7 @@ def test_manual_ration_rechecks_and_spends_only_once():
     sim, a, n = trial()
     a.needs = Needs(hunger=99)
     sim.command("assist:BW-002,BW-001,water")
-    assert n.inventory.water == 14
+    assert n.inventory.water == 3
     sim.command("assist:BW-002,BW-001,ration")
     assert a.needs.hunger == 49 and n.inventory.ration == 6
     sim.command("assist:BW-002,BW-001,ration")
@@ -120,7 +120,7 @@ def test_rules_self_preservation_and_approach():
     sim.execute(n, object())
     assert n.decision == "Invalid action" and not n.path
     sim.execute(n, Consume("water"))
-    assert n.inventory.water == 14
+    assert n.inventory.water == 3
 
 
 @pytest.mark.parametrize(

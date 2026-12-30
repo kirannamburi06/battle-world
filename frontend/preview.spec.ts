@@ -66,21 +66,21 @@ test("live preview controls", async ({ page }) => {
   );
   const bag = page.getByRole("region", { name: "Nova backpack" });
   const load = bag.getByRole("progressbar");
-  await expect(load).toHaveAttribute("value", "8750");
+  await expect(load).toHaveAttribute("value", "3250");
   await expect(load).toHaveAttribute("max", "12000");
   await page.getByRole("button", { name: "Drink", exact: true }).click();
-  await expect(load).toHaveAttribute("value", "8250");
+  await expect(load).toHaveAttribute("value", "2750");
   await expect(thirst).toHaveAttribute("value", "0");
   await expect(hunger).not.toHaveAttribute("value", "0");
   await page.getByRole("button", { name: "Eat", exact: true }).click();
   await expect(hunger).toHaveAttribute("value", "0");
-  await expect(load).toHaveAttribute("value", "8000");
+  await expect(load).toHaveAttribute("value", "2500");
   await expect(bag.locator('[data-kind="ration"] b')).toHaveText("6");
-  await expect(bag.locator('[data-kind="water"] b')).toHaveText("13");
+  await expect(bag.locator('[data-kind="water"] b')).toHaveText("2");
   await bag.getByRole("button", { name: "Add one water" }).click();
-  await expect(load).toHaveAttribute("value", "8500");
+  await expect(load).toHaveAttribute("value", "3000");
   await bag.getByRole("button", { name: "Remove one ration" }).click();
-  await expect(load).toHaveAttribute("value", "8250");
+  await expect(load).toHaveAttribute("value", "2750");
   await page.screenshot({ path: "test-results/backpack.png", fullPage: true });
   await page.getByText("4×").click();
   await expect(page.locator(".active")).toHaveText("4×");
@@ -399,7 +399,7 @@ test("skill levels follow the selected survivor and reset with the world", async
     "3% less walking energy",
   );
   await expect(panel.locator(".hauling")).toContainText("+0.5 kg capacity", {
-    timeout: 10000,
+    timeout: 40000,
   });
   await page.getByTitle("Pause", { exact: true }).click();
   await expect(
@@ -492,7 +492,7 @@ test("rescue trial links perception, policy, aid and recovery", async ({
   const step = page.getByTitle("Advance one tick and pause");
   await step.click();
   await expect(panel).toContainText("Gave water to Atlas");
-  await expect(panel).toContainText("13 water");
+  await expect(panel).toContainText("2 water");
   await expect(panel.locator(".assist")).toHaveCount(0);
   await page.waitForTimeout(350);
   await page.screenshot({ path: "test-results/rescue.png", fullPage: true });
@@ -510,6 +510,6 @@ test("rescue trial links perception, policy, aid and recovery", async ({
   await page.reload();
   await expect(panel).toBeVisible();
   await panel.getByRole("button", { name: "Give water" }).click();
-  await expect(panel).toContainText("13 water");
+  await expect(panel).toContainText("2 water");
   await expect(panel.locator(".assist")).toHaveCount(0);
 });

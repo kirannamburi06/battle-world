@@ -291,8 +291,9 @@ The **Sleepy** meter shows accumulated sleep debt as a percentage of 18 hours.
   sleeps. At 18 hours the meter stops rising. The controller still chooses
   when to sleep. A +6h lighting change affects darkness without simulating
   six hours of debt or recovery.
-- To compare decisions on seed 731, leave automatic supplies on and patrols
-  uninterrupted. At 22:00 on day one only Orion and Sage are awake.
+- To isolate sleep behavior on seed 731, pause at the start and add 11
+  extra bottles to each backpack for a full day of supplies. Leave
+  automatic supplies on and patrols uninterrupted. At 22:00 on day one only Orion and Sage are awake.
   At midnight Atlas is awake and can see Echo and Raven sleeping. These outcomes can change with
   different conditions. The policy does not guarantee an overnight watch.
 - Sleep pauses decisions and movement. Survivors keep their routes and reserve
@@ -307,7 +308,7 @@ Controllers can read `observation.sleep.debt` and `observation.sleep.asleep`.
 ## Phase 2.8 · Survivor backpacks
 
 Select a survivor and look below the map. Each starts with 7 rations at
-250 g each and 14 bottles of water at 500 g each, for a load of 8.75 kg.
+250 g each and 3 bottles of water at 500 g each, for a load of 3.25 kg.
 The starting limit in kilograms is `8 + strength`. Atlas can carry 17 kg and Nova
 can carry 12 kg. The simulation uses integer grams for all weight checks.
 
@@ -318,12 +319,15 @@ can carry 12 kg. The simulation uses integer grams for all weight checks.
 - **− / +** remove or add one item for testing, even when paused. Adding an
   item must respect capacity. Removing an item discards it. Scavenging is future work. Reset restores starting stock.
 
-Try adding six bottles to Nova's starting pack. At 11.75 kg she has room for
-one more ration. A seventh extra bottle would exceed her 12 kg limit.
+Try adding 17 bottles to Nova's starting pack. At 11.75 kg she has room for
+one more ration. An eighteenth extra bottle would exceed her 12 kg limit.
 
-With automatic supplies on and no manual intervention, each survivor has
-one ration and one bottle after 1,440 ticks. At tick 1,600, dehydration
-starts costing HP. Add water to a survivor's pack and step once to help them.
+On default Patrol with automatic supplies enabled, survivors drink at
+ticks 160, 260 and 360. The third drink uses the last bottle at 14:00.
+Dehydration costs 2 HP per tick starting at tick 500 (16:20). Use the
+backpack **+** control to replenish water during longer experiments.
+Drinking from rivers and lakes and finding rare sealed bottles are planned
+for Phase 3.
 
 Controllers receive a read-only `observation.inventory` with item counts,
 weight and capacity. See [Inventory](src/battle_world/inventory.py) and the
@@ -334,7 +338,7 @@ weight and capacity. See [Inventory](src/battle_world/inventory.py) and the
 
 Select Atlas on seed 731 and run at 4× without issuing orders. Watch the
 skill cards below the backpack. Atlas reaches Navigation level 1 at tick 29
-and Hauling level 1 at tick 33. His load stays at 8.75 kg while capacity
+and Hauling level 1 at tick 109. His load stays at 3.25 kg while capacity
 increases from 17 to 17.5 kg. World Events records level changes.
 
 | Skill | XP earned while moving | Benefit per level | Level 5 benefit |
@@ -423,7 +427,7 @@ the spectator to care for a fallen survivor using their own backpack.
 1. Open the [rescue trial](http://127.0.0.1:8000/?rescue=1) in a separate tab.
    It starts paused on seed 731 with automatic supplies off. Nova uses Rules.
 2. Advance one tick. Atlas takes two damage from dehydration, then Nova gives
-   him water. Her supply falls from 14 to 13. His thirst drops from 100 to 50.
+   him water. Her supply falls from 3 to 2. His thirst drops from 100 to 50.
 3. Select Atlas and advance through tick 8. After a three-tick recovery delay,
    he reaches 28 HP and can move again. Reload the trial to repeat it.
 4. Compare a different controller before stepping, or choose **Give water**

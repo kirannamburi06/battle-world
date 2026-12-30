@@ -28,7 +28,7 @@ class Inventory:
 
     @classmethod
     def starter(cls, strength: int, extra_capacity: int = 0) -> "Inventory":
-        return cls(capacity=(8 + strength) * 1000 + extra_capacity, ration=7, water=14)
+        return cls(capacity=(8 + strength) * 1000 + extra_capacity, ration=7, water=3)
 
     @property
     def weight(self) -> int:
