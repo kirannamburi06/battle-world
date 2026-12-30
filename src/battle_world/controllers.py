@@ -4,16 +4,21 @@ from dataclasses import dataclass
 from random import Random
 from typing import Protocol
 
+from .profiles import Profile
 from .world import Position
 
 
 @dataclass(frozen=True, slots=True)
 class Observation:
-    name: str
+    profile: Profile
     position: Position
     home: Position
     tick: int
     minutes: int
+
+    @property
+    def name(self) -> str:
+        return self.profile.name
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,15 +39,19 @@ class Controller(Protocol):
 
 @dataclass(slots=True)
 class PatrolController:
-    """Keep the original seeded patrol distribution and draw order."""
+    """Choose a target near home or pause for one decision tick."""
 
     rng: Random
     label = "Patrol"
 
-    def decide(self, observation: Observation) -> MoveTo:
+    def decide(self, observation: Observation) -> MoveTo | Wait:
+        traits = observation.profile.personality
+        if self.rng.randrange(20) < traits.caution:
+            return Wait()
+        reach = 2 + traits.curiosity
         return MoveTo(
             Position(
-                observation.home.x + self.rng.randint(-6, 6),
-                observation.home.y + self.rng.randint(-5, 5),
+                observation.home.x + self.rng.randint(-reach, reach),
+                observation.home.y + self.rng.randint(-reach, reach),
             )
         )

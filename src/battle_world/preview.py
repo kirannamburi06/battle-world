@@ -10,15 +10,21 @@ from .agent import Agent
 from .controllers import Controller, MoveTo, PatrolController, Wait
 from .landscape import BIOMES, CHUNK, DEFAULT_SEED, FEATURES, generate
 from .navigation import DIAGONAL, can_step, footprint, route
+from .profiles import Personality, Profile
 from .world import WORLD, Position
 
 ROSTER = [
-    ("Atlas", 244, 256, "Surveying the outpost"),
-    ("Nova", 227, 246, "Scouting the ridge"),
-    ("Echo", 270, 255, "Checking the ruins"),
-    ("Raven", 231, 267, "Searching for supplies"),
-    ("Orion", 281, 269, "Patrolling the crossing"),
-    ("Sage", 286, 259, "Mapping the valley"),
+    (Profile("BW-001", "Atlas", Personality(5, 6)), 244, 256, "Surveying the outpost"),
+    (Profile("BW-002", "Nova", Personality(10, 2)), 227, 246, "Scouting the ridge"),
+    (Profile("BW-003", "Echo", Personality(7, 8)), 270, 255, "Checking the ruins"),
+    (Profile("BW-004", "Raven", Personality(8, 4)), 231, 267, "Searching for supplies"),
+    (
+        Profile("BW-005", "Orion", Personality(3, 9)),
+        281,
+        269,
+        "Patrolling the crossing",
+    ),
+    (Profile("BW-006", "Sage", Personality(6, 5)), 286, 259, "Mapping the valley"),
 ]
 
 
@@ -36,8 +42,9 @@ class Preview:
         self.running = True
         self.agents: list[Agent] = []
         taken = set()
-        rng = Random(seed)
-        for name, x, y, task in ROSTER:
+        for profile, x, y, task in ROSTER:
+            # Another survivor's decisions must not consume this one's random draws.
+            rng = Random(f"{seed}:{profile.id}")
             # Shift a spawn to nearby dry ground if the river moved with the seed.
             spawn = next(
                 p
@@ -49,11 +56,11 @@ class Preview:
             )
             taken.add(spawn)
             controller = (
-                controller_factory(name, rng)
+                controller_factory(profile.name, rng)
                 if controller_factory is not None
                 else PatrolController(rng)
             )
-            self.agents.append(Agent(name, task, spawn, spawn, controller))
+            self.agents.append(Agent(profile, task, spawn, spawn, controller))
         self.notice = ""
 
     @property
@@ -162,14 +169,15 @@ class Preview:
             self.minutes += 360
         elif action.startswith("goto:"):
             try:
-                index, x, y = map(int, action[5:].split(","))
-                if not 0 <= index < len(self.agents):
-                    raise ValueError
-                goal = WORLD.position(x, y)
-            except (ValueError, TypeError):
+                target, x, y = action[5:].split(",")
+                goal = WORLD.position(int(x), int(y))
+                if target.isdecimal():  # Earlier clients sent roster indices.
+                    agent = self.agents[int(target)]
+                else:
+                    agent = next(a for a in self.agents if a.profile.id == target)
+            except (ValueError, TypeError, IndexError, StopIteration):
                 self.notice = "Invalid destination"
                 return
-            agent = self.agents[index]
             others = set().union(*(a.reserved() for a in self.agents if a is not agent))
             self._plan(agent, MoveTo(goal), others, manual=True)
 

@@ -5,12 +5,13 @@ from dataclasses import asdict, dataclass, field
 
 from .controllers import Controller, Observation
 from .navigation import footprint
+from .profiles import Profile
 from .world import Position
 
 
 @dataclass(slots=True)
 class Agent:
-    name: str
+    profile: Profile
     task: str
     home: Position
     position: Position
@@ -20,8 +21,12 @@ class Agent:
     motion: list[dict[str, float]] = field(default_factory=list)
     manual: bool = False
 
+    @property
+    def name(self) -> str:
+        return self.profile.name
+
     def observe(self, tick: int, minutes: int) -> Observation:
-        return Observation(self.name, self.position, self.home, tick, minutes)
+        return Observation(self.profile, self.position, self.home, tick, minutes)
 
     def reserved(self) -> set[Position]:
         """Reserve the entire edge while moving between tile centers."""
@@ -35,7 +40,7 @@ class Agent:
             remaining = len(self.path)
             task = f"En route · {remaining} step{'s' if remaining != 1 else ''}"
         return dict(
-            name=self.name,
+            **asdict(self.profile),
             x=self.position.x,
             y=self.position.y,
             task=task,

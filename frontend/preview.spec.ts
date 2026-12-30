@@ -27,6 +27,10 @@ test("live preview controls", async ({ page }) => {
   await expect(page.locator(".live")).toContainText("TICK " + (tick + 1));
   await page.getByTitle("Locate Nova").click();
   await expect(page.locator(".selected")).toContainText("Nova");
+  await expect(page.locator(".selected .identity")).toHaveText("BW-002");
+  await expect(page.locator(".selected .detail").first()).toContainText(
+    "10/10",
+  );
   await page.getByText("4×").click();
   await expect(page.locator(".active")).toHaveText("4×");
   await page.getByTitle("Zoom in").click();
@@ -72,6 +76,8 @@ test("live preview controls", async ({ page }) => {
   });
   await expect(page.getByRole("button", { name: "Send Atlas" })).toBeEnabled();
   await expect(page.locator(".controller")).toHaveText("Patrol");
+  await expect(page.locator(".selected .identity")).toHaveText("BW-001");
+  await expect(page.locator(".selected .detail").first()).toContainText("5/10");
   const destination = await page.locator("output").innerText();
   await page.getByRole("button", { name: "Send Atlas" }).click();
   await expect(page.locator(".controller")).toHaveText("Manual");

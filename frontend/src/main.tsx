@@ -27,6 +27,8 @@ import { mountWorld } from "./terrain";
 import "./style.css";
 
 type Agent = {
+  id: string;
+  personality: { curiosity: number; caution: number };
   controller: string;
   destination: Position | null;
   motion: Position[];
@@ -117,7 +119,11 @@ function Session({
   const [draft, setDraft] = useState(String(seed));
   const [frame, setFrame] = useState<Frame>(),
     [online, connect] = useState(false);
-  const [selected, pick] = useState(0),
+  const [selectedId, pick] = useState<string>();
+  const selected = Math.max(
+      0,
+      frame?.agents.findIndex((a) => a.id === selectedId) ?? 0,
+    ),
     [zoom, scale] = useState(1),
     [offset, move] = useState([0, 0]);
   const [pin, setPin] = useState<Position | "outside" | null>(null);
@@ -218,7 +224,7 @@ function Session({
     move([q.x, q.z]);
   };
   function select(i: number) {
-    pick(i);
+    pick(frame?.agents[i].id);
     track(true);
     if (frame) focus(frame.agents[i]);
     resize(1.5);
@@ -319,7 +325,7 @@ function Session({
               setPin(null);
               world.current?.clearPin();
               resize(1);
-              pick(0);
+              pick(undefined);
               turn(0);
             }}
           >
@@ -389,9 +395,9 @@ function Session({
               <div ref={host} className="land" />
               {frame?.agents.map((a, i) => (
                 <button
-                  key={a.name}
+                  key={a.id}
                   title={"Locate " + a.name}
-                  onClick={() => pick(i)}
+                  onClick={() => pick(a.id)}
                   className={"marker " + (selected === i ? "chosen" : "")}
                   style={{
                     color: colors[i],
@@ -437,7 +443,7 @@ function Session({
                   ))}
                   {frame?.agents.map((a, i) => (
                     <span
-                      key={a.name}
+                      key={a.id}
                       className="dot"
                       style={{
                         left: a.x / 5.12 + "%",
@@ -556,10 +562,10 @@ function Session({
               <span>{tile.heat}°C</span>
               <span>Moisture {tile.wet}%</span>
               <button
-                disabled={!online || tile.blocked}
+                disabled={!online || !focused || tile.blocked}
                 onClick={() => {
-                  if (pin && pin !== "outside")
-                    send("goto:" + selected + "," + pin.x + "," + pin.y);
+                  if (focused && pin && pin !== "outside")
+                    send("goto:" + focused.id + "," + pin.x + "," + pin.y);
                 }}
               >
                 {tile.blocked ? "Blocked" : "Send " + focused?.name}
@@ -583,7 +589,7 @@ function Session({
                   send("reset");
                   world.current?.clearPin();
                   setPin(null);
-                  pick(0);
+                  pick(undefined);
                 } else regenerate(Number(draft));
               }}
             >
@@ -628,7 +634,7 @@ function Session({
           {frame?.agents.map((a, i) => (
             <button
               className={"row " + (i === selected ? "selected" : "")}
-              key={a.name}
+              key={a.id}
               aria-pressed={i === selected}
               onClick={() => select(i)}
             >
@@ -636,12 +642,30 @@ function Session({
                 <Sprite index={i} />
               </div>
               <div>
-                <h3>{a.name}</h3>
+                <h3>
+                  {a.name} <span className="identity">{a.id}</span>
+                </h3>
                 <div>{a.task}</div>
               </div>
               <ChevronRight size={16} color={colors[i]} />
               {i === selected && (
                 <>
+                  <div className="detail">
+                    CURIOSITY{" "}
+                    <span className="trait">
+                      <i
+                        style={{ width: a.personality.curiosity * 10 + "%" }}
+                      />
+                    </span>
+                    <b>{a.personality.curiosity}/10</b>
+                  </div>
+                  <div className="detail">
+                    CAUTION{" "}
+                    <span className="trait">
+                      <i style={{ width: a.personality.caution * 10 + "%" }} />
+                    </span>
+                    <b>{a.personality.caution}/10</b>
+                  </div>
                   <div className="detail">
                     CONTROLLER <b className="controller">{a.controller}</b>
                   </div>

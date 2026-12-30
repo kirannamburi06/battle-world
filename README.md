@@ -120,7 +120,7 @@ step until arrival. The next time the survivor needs a route, patrol resumes.
 
 - [Agent](src/battle_world/agent.py) keeps one survivor's state together.
 - [Controller](src/battle_world/controllers.py) defines `decide(observation)`.
-  The observation contains the survivor's name, last position, home, tick and
+  The observation contains the survivor's profile, last position, home, tick and
   simulated minutes. The controller proposes `MoveTo(destination)` or `Wait()`.
 - [Preview](src/battle_world/preview.py) asks for a decision when the route is
   empty. It checks the proposal against the map and reservations before moving.
@@ -130,4 +130,29 @@ To experiment with a different controller in Python, pass
 `controller_factory(name, rng)` to `Preview`. The factory returns one controller
 per survivor and runs again on reset. See the [controller tests](tests/test_agents.py)
 for a survivor that waits while the others patrol. The dashboard still uses
-scripted patrols. Learning policies, personalities and vision are later milestones.
+scripted patrols. Learning policies and vision are later milestones.
+
+## Phase 2.2 · Survivor profiles
+
+Select **Nova** and **Orion** in the survivor list to compare their profiles.
+Each [profile](src/battle_world/profiles.py) has a permanent ID, display name
+and two fixed scores from 1 to 10. The [roster](src/battle_world/preview.py)
+keeps the same profiles across world seeds. The dashboard addresses orders by
+ID, so changing a display name or list order keeps the intended recipient.
+
+When patrol needs a new route, the [controller](src/battle_world/controllers.py)
+uses the following rules.
+
+- **Caution** gives a `caution × 5%` chance of waiting one tick before deciding again.
+- **Curiosity** sets the maximum offset from home on each axis to
+  `2 + curiosity` tiles. The controller samples a target inside that square.
+  The engine checks the route as usual.
+
+Nova can target up to 12 tiles from home on each axis and pauses 10% of the
+time at decision points. Orion has a 5-tile limit and a 45% pause chance.
+Neither trait changes movement speed or interrupts a manual order.
+
+Each survivor has a separate random stream seeded with the world seed and
+survivor ID. Resetting and repeating the same commands at the same ticks
+reproduces the run. Other survivors can still block a route. Patrols differ
+from Phase 2.1 even when the terrain seed is unchanged.

@@ -8,6 +8,15 @@ The dates below are implementation dates from Git history.
 
 ## Unreleased
 
+### Phase 2.2 · Survivor identities and personalities
+
+- **Added** · Six stable survivor IDs and read-only profiles. The dashboard
+  shows curiosity and caution and sends movement orders by ID.
+- **Changed** · Curious survivors can explore farther from home. Cautious
+  survivors pause more often between routes. Manual orders retain priority.
+- **Changed** · Each survivor draws from a separate random stream based on
+  world seed and ID. Patrols differ from Phase 2.1. Terrain generation is unchanged.
+
 ### Phase 2.1 · Agent model and controllers
 
 - **Changed** · Each survivor has a separate agent record for its position, home,

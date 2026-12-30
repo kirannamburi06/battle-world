@@ -4,9 +4,9 @@
 
 **Target release** · v1.0.0
 
-**Current milestone** · Phase 2.1 complete · agent state and controller interface
+**Current milestone** · Phase 2.2 complete · stable identities and individual personalities
 
-**Next** · Phase 2.2, stable identities and individual personalities
+**Next** · Phase 2.3, physical attributes and valid ranges
 
 Battle World is a local-first simulation for studying how six survivors cooperate,
 compete and build communities in a damaged world. The engine enforces the rules.
@@ -42,7 +42,7 @@ Each step should have a visible effect in the dashboard or a test that
 demonstrates the new rule. Track completed steps here as they land.
 
 - [x] **2.1** Each survivor owns its state. A controller receives a read-only observation and proposes movement or waiting. The engine validates routes and the dashboard shows the current controller and destination.
-- [ ] **2.2** Assign stable identities and individual personalities.
+- [x] **2.2** Survivors have stable IDs and visible personality scores. Curiosity shapes patrol range and caution affects pauses between routes.
 - [ ] **2.3** Define physical attributes and valid ranges.
 - [ ] **2.4** Implement health, damage and recovery rules.
 - [ ] **2.5** Track hunger and thirst over simulated time.
