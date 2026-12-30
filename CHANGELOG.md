@@ -8,6 +8,14 @@ The dates below are implementation dates from Git history.
 
 ## Unreleased
 
+### Phase 2.11 · Fog of war
+
+- Add optional fog of war to the 3D viewer. Use the selected survivor’s
+  current sight to draw terrain, scenery, other survivors and nameplates.
+- Hide the world map, global events and other survivors’ private details.
+  Block inspection and destination selection on unseen ground.
+- Test perspective changes, sleep, wakefulness and return to spectator mode.
+
 ### Phase 2.10 · Vision and perception
 
 - Give each controller a local view of terrain and survivors. Only visible

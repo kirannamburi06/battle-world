@@ -438,3 +438,44 @@ test("vision follows selection, light and wakefulness", async ({ page }) => {
   await toggle.click();
   await expect(panel).toHaveCount(0);
 });
+test("fog follows the selected observer and hides unseen terrain and contacts", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  await page.goto("http://127.0.0.1:8000");
+  await expect(page.locator(".marker")).toHaveCount(6, { timeout: 15000 });
+  await page.getByTitle("Pause", { exact: true }).click();
+  await expect(page.locator(".live")).toContainText("PAUSED");
+  const toggle = page.getByRole("button", { name: "Fog of war", exact: true });
+  await toggle.click();
+  await expect(page.locator(".mini, .feed")).toHaveCount(0);
+  await expect(page.getByTitle("Locate Echo")).toBeHidden();
+  await expect(page.getByTitle("Locate Nova")).toBeVisible();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: "test-results/fog.png" });
+  await page.locator(".row").filter({ hasText: "Echo" }).click();
+  await expect(page.locator(".visionReadout")).toContainText(
+    "Echo · Fog of war",
+  );
+  await expect(page.getByTitle("Locate Echo")).toBeVisible();
+  await page.getByTitle("Advance one tick and pause").click();
+  await page.getByRole("button", { name: "Sleep", exact: true }).click();
+  await expect(page.locator(".visionReadout")).toContainText(
+    "Sleeping · No sight",
+  );
+  await expect(page.locator(".marker:visible")).toHaveCount(1);
+  await page.locator(".land canvas").click({ position: { x: 220, y: 300 } });
+  await expect(page.locator(".coordinates")).toContainText("Out of sight");
+  await expect(page.locator(".inspect")).toHaveCount(0);
+  await page.getByRole("button", { name: "Wake", exact: true }).click();
+  await expect(page.locator(".visionReadout")).toContainText("Range 24 tiles");
+  await toggle.click();
+  await expect(page.locator(".mini, .feed")).toHaveCount(2);
+  await expect(page.getByTitle("Locate Atlas")).toBeVisible();
+  expect(
+    errors.filter((e) => e.includes("THREE") || e.includes("WebGL")),
+  ).toEqual([]);
+});

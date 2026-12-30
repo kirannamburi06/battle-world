@@ -1,3 +1,4 @@
+import { inSight } from "./fog";
 import type { Vision } from "./vision";
 import { SkillPanel, type Skills } from "./Skills";
 import { Backpack, type Inventory } from "./Backpack";
@@ -5,6 +6,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Eye,
+  CloudFog,
   Maximize,
   Minimize,
   RotateCw,
@@ -137,6 +139,7 @@ function Session({
   const [cinema, setCinema] = useState(false);
   const [expanded, expand] = useState(false);
   const [showVision, setVision] = useState(false);
+  const [fogMode, setFogMode] = useState(false);
   const [follow, track] = useState(false);
   const [draft, setDraft] = useState(String(seed));
   const [frame, setFrame] = useState<Frame>(),
@@ -161,8 +164,9 @@ function Session({
         angle,
         follow,
         showVision && !cinema,
+        fogMode,
       ),
-    [selected, zoom, offset, angle, atlas, follow, showVision, cinema],
+    [selected, zoom, offset, angle, atlas, follow, showVision, fogMode, cinema],
   );
   const [log, record] = useState<string[]>([]);
   const socket = useRef<WebSocket | null>(null),
@@ -268,7 +272,13 @@ function Session({
     (p) =>
       Math.hypot(p.x - 256 - offset[0] * 8, p.y - 256 - offset[1] * 8) < 38,
   );
-  const tile = atlas && pin && pin !== "outside" ? atlas.tile(pin) : null;
+  const obscured =
+    fogMode && pin && (pin === "outside" || !focused || !inSight(focused, pin));
+  const tile =
+    atlas && pin && pin !== "outside" && !obscured ? atlas.tile(pin) : null;
+  useEffect(() => {
+    if (obscured && pin !== "outside") setPin("outside");
+  }, [obscured, pin]);
   const focus = (p: Position) => {
     if (!atlas) return;
     const q = toScene(p, atlas.meta.world);
@@ -281,6 +291,11 @@ function Session({
     resize(1.5);
   }
   function home() {
+    if (fogMode) {
+      select(selected);
+      turn(0);
+      return;
+    }
     track(false);
     resize(1);
     turn(0);
@@ -455,7 +470,7 @@ function Session({
                       ? a.name + " · Incapacitated"
                       : a.name
                   }
-                  onClick={() => pick(a.id)}
+                  onClick={() => (fogMode ? select(i) : pick(a.id))}
                   className={"marker " + (selected === i ? "chosen" : "")}
                   style={{
                     color: colors[i],
@@ -475,7 +490,7 @@ function Session({
             {!atlas && (
               <div className="loading">{problem || "Generating island…"}</div>
             )}
-            {atlas && (
+            {atlas && !fogMode && (
               <div className={"mini " + (expanded ? "big" : "")}>
                 <button
                   className="chart"
@@ -552,7 +567,10 @@ function Session({
               </div>
             )}
             <div className="location">
-              <MapPin size={16} /> {nearest?.name.toUpperCase() ?? "WILDERNESS"}{" "}
+              <MapPin size={16} />{" "}
+              {fogMode
+                ? focused?.name.toUpperCase() + " · FOG OF WAR"
+                : (nearest?.name.toUpperCase() ?? "WILDERNESS")}{" "}
               · {seed}
             </div>
             <div className="live">
@@ -602,9 +620,11 @@ function Session({
               <output>
                 {!pin
                   ? "Click the ground to inspect coordinates"
-                  : pin === "outside"
-                    ? "Outside the world"
-                    : `X ${pin.x} · Y ${pin.y}`}
+                  : obscured
+                    ? "Out of sight"
+                    : pin === "outside"
+                      ? "Outside the world"
+                      : `X ${pin.x} · Y ${pin.y}`}
               </output>
               {pin && (
                 <button
@@ -660,6 +680,22 @@ function Session({
             >
               <Eye size={15} /> Vision
             </button>
+            <button
+              aria-pressed={fogMode}
+              className={fogMode ? "visionOn" : ""}
+              disabled={!focused}
+              onClick={() => {
+                if (!fogMode) {
+                  select(selected);
+                  expand(false);
+                }
+                setFogMode(!fogMode);
+                setPin(null);
+                world.current?.clearPin();
+              }}
+            >
+              <CloudFog size={15} /> Fog of war
+            </button>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -686,9 +722,11 @@ function Session({
               <button>Generate</button>
             </form>
           </div>
-          {showVision && focused && (
+          {(showVision || fogMode) && focused && (
             <div className="visionReadout">
-              <b>{focused.name} · Vision</b>
+              <b>
+                {focused.name} · {fogMode ? "Fog of war" : "Vision"}
+              </b>
               {focused.vision.radius ? (
                 <>
                   <span>Range {focused.vision.radius} tiles</span>
@@ -706,7 +744,7 @@ function Session({
               )}
             </div>
           )}
-          {frame?.notice && (
+          {!fogMode && frame?.notice && (
             <div className="notice">
               {frame.notice}
               {!frame.running && frame.notice.includes("step")
@@ -720,17 +758,19 @@ function Session({
           {focused && (
             <SkillPanel name={focused.name} skills={focused.skills} />
           )}
-          <div className="feed">
-            <h2>
-              <Radio /> WORLD EVENTS
-            </h2>
-            {log.map((line, i) => (
-              <div key={i}>
-                <Footprints size={14} />
-                {line}
-              </div>
-            ))}
-          </div>
+          {!fogMode && (
+            <div className="feed">
+              <h2>
+                <Radio /> WORLD EVENTS
+              </h2>
+              {log.map((line, i) => (
+                <div key={i}>
+                  <Footprints size={14} />
+                  {line}
+                </div>
+              ))}
+            </div>
+          )}
         </section>
         <aside>
           <h2>
@@ -763,22 +803,32 @@ function Session({
                   <h3>
                     {a.name} <span className="identity">{a.id}</span>
                   </h3>
-                  <div>{a.task}</div>
-                  {(!a.inventory.items.ration.count ||
-                    !a.inventory.items.water.count) && (
-                    <div className="needWarning">
-                      {!a.inventory.items.ration.count && "No food "}
-                      {!a.inventory.items.water.count && "No water"}
+                  {fogMode && i !== selected ? (
+                    <div>
+                      {focused?.vision.contacts.includes(a.name)
+                        ? "In sight"
+                        : "Out of sight"}
                     </div>
-                  )}
-                  {a.energy.speed === 0.5 && !a.health.incapacitated && (
-                    <span className="needWarning">Fatigued · ½ speed</span>
-                  )}
-                  {(a.needs.hunger >= 80 || a.needs.thirst >= 80) && (
-                    <span className="needWarning">
-                      {a.needs.hunger >= 80 ? "Hungry " : ""}
-                      {a.needs.thirst >= 80 ? "Thirsty" : ""}
-                    </span>
+                  ) : (
+                    <>
+                      <div>{a.task}</div>
+                      {(!a.inventory.items.ration.count ||
+                        !a.inventory.items.water.count) && (
+                        <div className="needWarning">
+                          {!a.inventory.items.ration.count && "No food "}
+                          {!a.inventory.items.water.count && "No water"}
+                        </div>
+                      )}
+                      {a.energy.speed === 0.5 && !a.health.incapacitated && (
+                        <span className="needWarning">Fatigued · ½ speed</span>
+                      )}
+                      {(a.needs.hunger >= 80 || a.needs.thirst >= 80) && (
+                        <span className="needWarning">
+                          {a.needs.hunger >= 80 ? "Hungry " : ""}
+                          {a.needs.thirst >= 80 ? "Thirsty" : ""}
+                        </span>
+                      )}
+                    </>
                   )}
                 </div>
                 <ChevronRight size={16} color={colors[i]} />

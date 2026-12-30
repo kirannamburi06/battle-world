@@ -1,3 +1,4 @@
+import { sceneryFog, inSight, type Observer } from "./fog";
 import { visionOverlay, type Vision } from "./vision";
 import { survivor, type VisibleHealth } from "./survivor";
 import { skyline } from "./skyline";
@@ -38,11 +39,23 @@ export function mountWorld(
   sun.shadow.camera.updateProjectionMatrix();
   scene.add(sun, sun.target, ambient);
   const { land, flames, box, rock } = buildIsland(atlas, scene);
+
+  let showVision = false;
+  let latest: Observer[] = [];
+  const drift = skyline(scene, atlas);
+  const shroud = sceneryFog(scene, atlas.meta.world);
+  const night = new T.Color(0x101c25);
   const overlay = visionOverlay(atlas);
   scene.add(overlay.layer);
-  let showVision = false;
-  let latest: (Position & { vision: Vision })[] = [];
-  const drift = skyline(scene, atlas);
+  let limited = false;
+  let pinned: Position | undefined;
+  function refreshFog() {
+    const a = limited ? latest[selected] : undefined;
+    shroud.update(a);
+    scene.background = limited ? night : sky;
+    sun.castShadow = !limited;
+    if (limited && pinned && (!a || !inSight(a, pinned))) pin.visible = false;
+  }
   const height = (x: number, z: number) => atlas.ground(x, z);
   let phase = 0;
   function daylight(minutes: number) {
@@ -133,7 +146,7 @@ export function mountWorld(
       Math.max(0, Math.cos(angle)) *
       Math.max(0, Math.cos(phase)) *
       Math.max(0, Math.min(1, Math.sin(phase) * 4));
-    host.style.setProperty("--glare", glare.toFixed(2));
+    host.style.setProperty("--glare", limited ? "0" : glare.toFixed(2));
     const cutoff = 32 / Math.min(1, zoom);
     for (const patch of land) {
       const center = patch.geometry.boundingSphere!.center;
@@ -146,7 +159,10 @@ export function mountWorld(
       const track = tracks[i];
       const stride =
         track.length > 1 ? Math.sin(progress * Math.PI * 2) * 0.35 : 0;
-      body.visible = true;
+      body.visible =
+        !limited ||
+        selected === i ||
+        latest[selected].vision.contacts.includes(latest[i].name);
       body.position.set(x, height(x, z) + Math.abs(stride) * 0.03, z);
       if (track.length > 1) {
         const a = sampleTick(track, Math.max(0, progress - 0.03));
@@ -166,7 +182,8 @@ export function mountWorld(
       pos.project(camera);
       const el = labels[i];
       if (el) {
-        el.style.display = pos.z > 1 || pos.z < 0 ? "none" : "";
+        el.style.display =
+          !body.visible || pos.z > 1 || pos.z < 0 ? "none" : "";
         el.style.left = (pos.x + 1) * 50 + "%";
         el.style.top = (1 - pos.y) * 50 + "%";
       }
@@ -205,7 +222,8 @@ export function mountWorld(
       pin.visible = false;
       if (!hit) return "outside";
       const p = toGrid(hit.point.x, hit.point.z, grid);
-      if (!p) return "outside";
+      if (!p || (limited && !inSight(latest[selected], p))) return "outside";
+      pinned = p;
       const center = toScene(p, grid);
       pin.position.set(center.x, hit.point.y + 0.04, center.z);
       pin.visible = true;
@@ -214,6 +232,7 @@ export function mountWorld(
     update(data: {
       world: Grid;
       agents: (Position & {
+        name: string;
         vision: Vision;
         motion: Position[];
         health: VisibleHealth;
@@ -226,6 +245,7 @@ export function mountWorld(
       tick: number;
     }) {
       latest = data.agents;
+      if (limited) refreshFog();
       if (showVision) overlay.update(latest[selected]);
       daylight(data.minutes);
       running = data.running;
@@ -266,9 +286,12 @@ export function mountWorld(
       yaw: number,
       follow: boolean,
       vision: boolean,
+      fogMode: boolean,
     ) {
       following = follow;
       selected = i;
+      limited = fogMode;
+      refreshFog();
       showVision = vision;
       overlay.update(vision ? latest[i] : undefined);
       zoom = z;
@@ -285,6 +308,7 @@ export function mountWorld(
           if (o instanceof T.InstancedMesh) o.dispose();
         }
       });
+      shroud.dispose();
       overlay.dispose();
       sun.shadow.dispose();
       renderer.dispose();

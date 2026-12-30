@@ -377,6 +377,26 @@ survivors to compare their views. While paused, press **+6h** twice to reach
 Controllers use `observation.vision.tile_at(position)` for visible terrain
 and `observation.vision.contacts` for visible survivors. Hidden tiles return
 `None`. The spectator still sees the whole map and A* still uses the full
-terrain for routing. Fog of war is planned for Phase 2.11.
+terrain for routing. Turn on **Fog of war** to restrict the display.
 
 See the [vision rules](src/battle_world/vision.py) and [tests](tests/test_vision.py).
+
+
+## Phase 2.11 · Fog of war
+
+Select Atlas on seed 731 and enable **Fog of war** beside **Vision**. The
+camera follows Atlas. Only terrain in his current sight and survivors he
+can see remain on the map. Switch to Echo in the roster to compare views.
+Use **Fit map** to return to the selected survivor after panning.
+
+- **Vision** adds a mint highlight. **Fog of war** hides unseen areas.
+  You can use both together. Disable fog to restore the spectator view.
+- Hidden ground cannot be inspected or selected as a destination. The world
+  map, global event feed and other survivors’ private details are hidden.
+- Sleeping or incapacitated observers remain visible for orientation while
+  their surroundings disappear. Previously seen tiles fade out of view as
+  soon as sight is lost. The viewer keeps no exploration history.
+
+This display uses the same visibility mask as the agent’s observations.
+The browser still receives the full simulation state for spectator mode.
+Routing and decision rules are unchanged.
