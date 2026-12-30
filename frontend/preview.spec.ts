@@ -479,3 +479,37 @@ test("fog follows the selected observer and hides unseen terrain and contacts", 
     errors.filter((e) => e.includes("THREE") || e.includes("WebGL")),
   ).toEqual([]);
 });
+test("rescue trial links perception, policy, aid and recovery", async ({
+  page,
+}) => {
+  await page.goto("http://127.0.0.1:8000/?rescue=1");
+  const panel = page.getByRole("region", { name: "Nova inspector" });
+  await expect(panel).toBeVisible({ timeout: 15000 });
+  await expect(panel).toContainText("Atlas needs help");
+  await expect(panel.locator("select")).toHaveValue("Rules");
+  await panel.locator("summary").click();
+  await expect(panel.locator(".traits div")).toHaveCount(10);
+  const step = page.getByTitle("Advance one tick and pause");
+  await step.click();
+  await expect(panel).toContainText("Gave water to Atlas");
+  await expect(panel).toContainText("13 water");
+  await expect(panel.locator(".assist")).toHaveCount(0);
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: "test-results/rescue.png", fullPage: true });
+  await page.locator(".row").first().click();
+  await expect(page.locator(".inspector")).toContainText("Thirst 50%");
+  await expect(page.locator(".inspector")).toContainText("Health 8%");
+  for (let i = 2; i <= 8; i++) {
+    await step.click();
+    await expect(page.locator(".live")).toContainText("TICK " + i);
+  }
+  await expect(page.locator(".inspector")).toContainText("Health 28%");
+  await expect(page.locator(".decision")).not.toContainText("Incapacitated");
+  await page.locator(".inspector select").selectOption("Random");
+  await expect(page.locator(".controller")).toHaveText("Random");
+  await page.reload();
+  await expect(panel).toBeVisible();
+  await panel.getByRole("button", { name: "Give water" }).click();
+  await expect(panel).toContainText("13 water");
+  await expect(panel.locator(".assist")).toHaveCount(0);
+});

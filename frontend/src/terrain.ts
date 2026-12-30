@@ -153,17 +153,34 @@ export function mountWorld(
       patch.visible = Math.hypot(center.x - cx, center.z - cz) < cutoff;
     }
     const labels = host.parentElement!.querySelectorAll<HTMLElement>(".marker");
+    const visible = (i: number) =>
+      !limited ||
+      selected === i ||
+      latest[selected].vision.contacts.includes(latest[i].name);
     samples.forEach((point, i) => {
       const { body, ring } = agents[i];
       const { x, z } = toScene(point, atlas.meta.world);
       const track = tracks[i];
       const stride =
         track.length > 1 ? Math.sin(progress * Math.PI * 2) * 0.35 : 0;
-      body.visible =
-        !limited ||
-        selected === i ||
-        latest[selected].vision.contacts.includes(latest[i].name);
-      body.position.set(x, height(x, z) + Math.abs(stride) * 0.03, z);
+      body.visible = visible(i);
+      // Models are wider than a grid cell. Separate close figures visually
+      // without moving their simulated positions or changing reach.
+      let dx = 0,
+        dz = 0;
+      for (const [j, peer] of samples.entries()) {
+        if (i === j || !visible(j)) continue;
+        const xGap = point.x - peer.x,
+          zGap = point.y - peer.y;
+        const gap = Math.hypot(xGap, zGap);
+        if (gap === 0 || gap >= 3.6) continue;
+        const shift = (3.6 - gap) / (16 * gap);
+        dx += shift * xGap;
+        dz += shift * zGap;
+        if (gap <= 1.5 && agents[i].offering(now))
+          body.userData.heading = Math.atan2(-xGap, -zGap);
+      }
+      body.position.set(x + dx, height(x, z) + Math.abs(stride) * 0.03, z + dz);
       if (track.length > 1) {
         const a = sampleTick(track, Math.max(0, progress - 0.03));
         const b = sampleTick(track, Math.min(1, progress + 0.03));
@@ -233,6 +250,8 @@ export function mountWorld(
       world: Grid;
       agents: (Position & {
         name: string;
+        gesture: string;
+        sequence: number;
         vision: Vision;
         motion: Position[];
         health: VisibleHealth;
@@ -253,6 +272,7 @@ export function mountWorld(
       const now = performance.now();
       const reset = lastTick < 0 || data.tick < lastTick;
       data.agents.forEach((a, i) => {
+        agents[i].updateAction(a.sequence, a.gesture, reset, now);
         agents[i].updateEnergy(a.energy.level, reset, now);
         agents[i].updateHealth(
           a.health,

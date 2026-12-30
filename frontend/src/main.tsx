@@ -1,4 +1,5 @@
 import { inSight } from "./fog";
+import { Inspector } from "./Inspector";
 import type { Vision } from "./vision";
 import { SkillPanel, type Skills } from "./Skills";
 import { Backpack, type Inventory } from "./Backpack";
@@ -35,7 +36,11 @@ import "@fontsource/ibm-plex-mono/500.css";
 import { mountWorld } from "./terrain";
 import "./style.css";
 
-type Agent = {
+export type Agent = {
+  policy: string;
+  decision: string;
+  gesture: string;
+  sequence: number;
   vision: Vision;
   inventory: Inventory;
   skills: Skills;
@@ -50,7 +55,7 @@ type Agent = {
   };
   id: string;
   physical: { strength: number; agility: number; endurance: number };
-  personality: { curiosity: number; caution: number };
+  personality: Record<string, number>;
   controller: string;
   destination: Position | null;
   motion: Position[];
@@ -123,6 +128,7 @@ function Sprite({ index: i }: { index: number }) {
   );
 }
 
+const trial = new URLSearchParams(location.search).get("rescue") === "1";
 function App() {
   const [seed, setSeed] = useState(731);
   return <Session key={seed} seed={seed} regenerate={setSeed} />;
@@ -140,16 +146,18 @@ function Session({
   const [expanded, expand] = useState(false);
   const [showVision, setVision] = useState(false);
   const [fogMode, setFogMode] = useState(false);
-  const [follow, track] = useState(false);
+  const [follow, track] = useState(trial);
   const [draft, setDraft] = useState(String(seed));
   const [frame, setFrame] = useState<Frame>(),
     [online, connect] = useState(false);
-  const [selectedId, pick] = useState<string>();
+  const [selectedId, pick] = useState<string | undefined>(
+    trial ? "BW-002" : undefined,
+  );
   const selected = Math.max(
       0,
       frame?.agents.findIndex((a) => a.id === selectedId) ?? 0,
     ),
-    [zoom, scale] = useState(1),
+    [zoom, scale] = useState(trial ? 2 : 1),
     [offset, move] = useState([0, 0]);
   const [pin, setPin] = useState<Position | "outside" | null>(null);
   const press = useRef<number[]>([]);
@@ -193,7 +201,8 @@ function Session({
         (location.protocol === "https:" ? "wss://" : "ws://") +
           location.host +
           "/ws?seed=" +
-          seed,
+          seed +
+          (trial ? "&rescue=true" : ""),
       );
       socket.current = ws;
       let previous: Frame | undefined;
@@ -752,6 +761,7 @@ function Session({
                 : ""}
             </div>
           )}
+          {focused && <Inspector agent={focused} online={online} send={send} />}
           {focused && (
             <Backpack survivor={focused} online={online} send={send} />
           )}{" "}
@@ -1014,7 +1024,7 @@ function Session({
               )}
             </Fragment>
           ))}
-          <footer>8-WAY A* · SCRIPTED PATROLS</footer>
+          <footer>8-WAY A* · {focused?.policy.toUpperCase()} CONTROL</footer>
         </aside>
       </main>
     </>

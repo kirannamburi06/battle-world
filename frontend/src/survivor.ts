@@ -57,6 +57,16 @@ export function survivor(
     rock,
   );
 
+  // Field gear follows the torso and head through every pose.
+  part(0, 0.88, 0, 0.91, 0.14, 0.62, "#302728");
+  part(0, 0.88, 0.32, 0.19, 0.13, 0.055, "#c29b61");
+  part(0, 1.61, 0.01, 0.96, 0.18, 0.71, "#44312c");
+  part(0, 1.55, 0.36, 0.5, 0.21, 0.08, "#c98144");
+  part(0, 2.15, 0, 0.92, 0.12, 0.85, "#453832");
+  for (const sign of [-1, 1]) {
+    part(sign * 0.19, 2.17, 0.426, 0.31, 0.17, 0.095, "#342e2a");
+    part(sign * 0.19, 2.18, 0.47, 0.23, 0.1, 0.044, "#8fb4b7");
+  }
   const eyes = [-1, 1].map((s) =>
     part(s * 0.16, 2, 0.375, 0.08, 0.1, 0.08, "#281c21"),
   );
@@ -75,16 +85,43 @@ export function survivor(
   }
   const limbs = [-1, 1].map((s) => {
     const shoulder = joint(upper, s * 0.53, 0.75);
-    shoulder.attach(part(s * 0.53, 1.24, 0, 0.25, 0.7, 0.48, color));
-    shoulder.attach(part(s * 0.53, 0.83, 0, 0.23, 0.25, 0.33, skin));
+    const elbow = joint(shoulder, 0, -0.4);
+    shoulder.attach(part(s * 0.53, 1.38, 0, 0.27, 0.43, 0.45, color));
+    elbow.attach(part(s * 0.53, 1.02, 0, 0.23, 0.32, 0.32, "#554238"));
+    elbow.attach(part(s * 0.53, 0.81, 0, 0.23, 0.21, 0.27, skin));
     const hip = joint(body, s * 0.22, 0.82);
     const knee = joint(hip, 0, -0.37);
     const boot = joint(knee, 0, -0.33);
     hip.attach(part(s * 0.22, 0.64, 0, 0.33, 0.43, 0.42, "#293143"));
     knee.attach(part(s * 0.22, 0.29, 0, 0.33, 0.38, 0.4, "#293143"));
     boot.attach(part(s * 0.22, 0.122, 0.05, 0.364, 0.24, 0.59, "#201f1e"));
-    return { shoulder, hip, knee, boot, s };
+    return { shoulder, elbow, hip, knee, boot, s };
   });
+  const bottle = part(0.53, 0.79, 0.16, 0.19, 0.44, 0.19, "#65deeb");
+  const cap = part(0.53, 0.54, 0.16, 0.12, 0.09, 0.12, "#d4f4f5");
+  const meal = part(0.53, 0.79, 0.15, 0.28, 0.25, 0.23, "#ffc15a");
+  for (const object of [bottle, cap, meal]) {
+    limbs[1].elbow.attach(object);
+    object.visible = false;
+  }
+  let sequence = 0,
+    gesture = "",
+    began = -Infinity;
+  function updateAction(
+    next: number,
+    kind: string,
+    reset: boolean,
+    now: number,
+  ) {
+    if (reset || next === 0) {
+      began = -Infinity;
+      gesture = "";
+    } else if (next !== sequence) {
+      began = now;
+      gesture = kind;
+    }
+    sequence = next;
+  }
   // Rotate only the figure. Selection and recovery rings stay on the ground.
   const figure = new T.Group();
   figure.add(...body.children.slice());
@@ -209,12 +246,26 @@ export function survivor(
     upper.position.y = 0.12 + 0.37 * Math.cos(thigh) + 0.33 * Math.cos(shin);
     upper.rotation.x = (down ? 0.23 : -0.08) * sit;
     head.rotation.x = (down ? 0.32 : 0.08) * sit;
-    for (const { hip, knee, boot, shoulder, s } of limbs) {
+    const time = (now - began) / 1100;
+    const active = time < 1 && !sleeping && !gesture.startsWith("receive");
+    const lift = active ? (reduced ? 1 : Math.sin(Math.PI * time)) : 0;
+    const giving = gesture.startsWith("give");
+    const water = gesture === "drink" || gesture === "give-water";
+    bottle.visible = cap.visible = active && water;
+    meal.visible = active && !water;
+    head.rotation.x += lift * (giving ? 0.3 : water ? -0.24 : 0.1);
+    upper.rotation.x += giving ? lift * 0.35 : 0;
+    for (const { hip, knee, boot, shoulder, elbow, s } of limbs) {
       hip.position.y = upper.position.y;
       hip.rotation.x = thigh - s * stride * (1 - sit) - 0.48 * lie;
       knee.rotation.x = shin - thigh + 0.82 * lie;
       boot.rotation.x = -shin;
-      shoulder.rotation.x = -1.08 * sit - 1.15 * lie;
+      const use = s === 1 ? lift : 0;
+      shoulder.rotation.x =
+        (s * stride - 1.08 * sit - 1.15 * lie) * (1 - use) -
+        use * (giving ? 1.45 : 1.23);
+      shoulder.rotation.z = -s * use * 0.52;
+      elbow.rotation.x = -use * (giving ? 0.28 : 1.72);
     }
     return sit;
   }
@@ -224,6 +275,9 @@ export function survivor(
     lying: () => T.MathUtils.smoothstep(recline, 0, 1),
     updateHealth,
     updateEnergy,
+    updateAction,
+    offering: (now: number) =>
+      gesture.startsWith("give-") && now - began < 1100,
     animate,
   };
 }

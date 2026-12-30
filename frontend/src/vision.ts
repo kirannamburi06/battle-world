@@ -7,6 +7,12 @@ export type Vision = {
   count: number;
   mask: string;
   contacts: string[];
+  distress: {
+    adjacent: boolean;
+    id: string;
+    name: string;
+    items: ("water" | "ration")[];
+  }[];
 };
 
 // Match the averaged corners of the island mesh. The server supplies the

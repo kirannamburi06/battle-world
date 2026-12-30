@@ -1,0 +1,113 @@
+import { Activity, HeartHandshake } from "lucide-react";
+import type { Agent } from "./main";
+import "./inspector.css";
+
+export function Inspector({
+  agent: a,
+  online,
+  send,
+}: {
+  agent: Agent;
+  online: boolean;
+  send: (s: string) => void;
+}) {
+  const current = a.health.incapacitated
+    ? "Incapacitated"
+    : a.sleep.asleep
+      ? "Sleeping"
+      : a.energy.resting
+        ? "Resting"
+        : a.destination
+          ? "Walking"
+          : "Idle";
+  return (
+    <section className="inspector" aria-label={a.name + " inspector"}>
+      <header>
+        <h2>
+          <Activity size={17} />
+          {a.name} · Inspector
+        </h2>
+        <label>
+          Controller{" "}
+          <select
+            disabled={!online}
+            value={a.policy}
+            onChange={(e) => send("policy:" + a.id + "," + e.target.value)}
+          >
+            {["Patrol", "Random", "Rules"].map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
+        </label>
+      </header>
+      <div className="decision">
+        <b>{current}</b>
+        <span>Last decision · {a.decision}</span>
+      </div>
+      <div className="vitals">
+        {[
+          ["Health", a.health.hp],
+          ["Energy", a.energy.level],
+          ["Hunger", a.needs.hunger],
+          ["Thirst", a.needs.thirst],
+          ["Sleep debt", Math.round((100 * a.sleep.debt) / a.sleep.maximum)],
+        ].map(([name, n]) => (
+          <span key={name}>
+            {name} <b>{n}%</b>
+          </span>
+        ))}
+      </div>
+      <div className="gear">
+        Equipped · Backpack / {a.inventory.items.ration.count} rations ·{" "}
+        {a.inventory.items.water.count} water
+      </div>
+      {a.vision.distress.map((c) => (
+        <div className="assist" key={c.id}>
+          <HeartHandshake size={16} />
+          {c.name} needs help{!c.adjacent && " · Move beside them first"}
+          {c.items.map((kind) => (
+            <button
+              key={kind}
+              disabled={
+                !online ||
+                !c.adjacent ||
+                a.energy.resting ||
+                !a.inventory.items[kind].count
+              }
+              onClick={() => send("assist:" + a.id + "," + c.id + "," + kind)}
+            >
+              Give {kind}
+            </button>
+          ))}
+        </div>
+      ))}
+      <details>
+        <summary>Personality · 10 traits</summary>
+        <div className="traits">
+          {Object.entries(a.personality).map(([key, n]) => (
+            <div key={key}>
+              {key}
+              <span>
+                <i style={{ width: n * 10 + "%" }} />
+              </span>
+              <b>{n}</b>
+            </div>
+          ))}
+        </div>
+      </details>
+      <footer>
+        <span>
+          {a.policy === "Rules"
+            ? "Prioritizes needs and weighs rescue costs"
+            : a.policy === "Random"
+              ? "Samples local actions"
+              : "Explores near home"}
+          . Changes apply at the next decision.
+        </span>
+        <a href="/?rescue=1" target="_blank" rel="noreferrer">
+          Open rescue trial ↗
+        </a>
+      </footer>
+    </section>
+  );
+}

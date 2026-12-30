@@ -73,7 +73,7 @@ Restart keeps the selected seed. Neither option saves progress.
 **Try this experiment.** Pause, select Atlas, and choose a grass tile across
 the river. Send Atlas, then step one tick at a time. He can only cross on a
 bridge. A blocked destination disables Send. A disconnected destination
-returns a message. After arrival the scripted patrol resumes.
+returns a message. After arrival the selected controller resumes.
 
 ## How it works
 
@@ -104,7 +104,7 @@ returns a message. After arrival the scripted patrol resumes.
    The engine checks each step after straightening a route. The viewer rounds
    bends within a shared tile and rotates the model along the shorter arc.
 6. **Time.** `terrain.ts` varies light direction, sky, fog and brightness
-   over a 24-hour cycle. Real AI, persistent history and survival stats are
+   over a 24-hour cycle. Learned policies and persistent history are
    later phases.
 
 Run `uv run pytest -q` for generator, pathfinding and WebSocket checks.
@@ -116,12 +116,12 @@ With the built server running on port 8000, run `npm.cmd test` inside
 
 Select a survivor, pause and send them to another walkable tile. The card
 switches from **Patrol** to **Manual** and shows the destination. Resume or
-step until arrival. The next time the survivor needs a route, patrol resumes.
+step until arrival. The next time the survivor needs a route, the selected controller resumes.
 
 - [Agent](src/battle_world/agent.py) keeps one survivor's state together.
 - [Controller](src/battle_world/controllers.py) defines `decide(observation)`.
   The observation contains the survivor's profile, last position, home, tick and
-  simulated minutes. The controller proposes `MoveTo(destination)`, `Wait()` or `TakeNap()`.
+  simulated minutes. The default Patrol controller proposes `MoveTo(destination)`, `Wait()` or `TakeNap()`.
 - [Preview](src/battle_world/preview.py) asks for a decision when the route is
   empty. It checks the proposal against the map and reservations before moving.
   A manual order goes through the same routing checks.
@@ -129,8 +129,7 @@ step until arrival. The next time the survivor needs a route, patrol resumes.
 To experiment with a different controller in Python, pass
 `controller_factory(name, rng)` to `Preview`. The factory returns one controller
 per survivor and runs again on reset. See the [controller tests](tests/test_agents.py)
-for a survivor that waits while the others patrol. The dashboard still uses
-scripted patrols. Learning policies are a later milestone.
+for a survivor that waits while the others patrol. The dashboard offers Patrol, Random and Rules. Learning policies are a later milestone.
 
 ## Phase 2.2 · Survivor profiles
 
@@ -317,8 +316,7 @@ can carry 12 kg. The simulation uses integer grams for all weight checks.
 - **Auto supplies** uses the same stock at 80% hunger or thirst. It never
   refills a backpack. The roster warns when a stack runs out.
 - **− / +** remove or add one item for testing, even when paused. Adding an
-  item must respect capacity. Removing an item discards it. Scavenging and
-  sharing are future work. Reset restores starting stock.
+  item must respect capacity. Removing an item discards it. Scavenging is future work. Reset restores starting stock.
 
 Try adding six bottles to Nova's starting pack. At 11.75 kg she has room for
 one more ration. A seventh extra bottle would exceed her 12 kg limit.
@@ -400,3 +398,52 @@ Use **Fit map** to return to the selected survivor after panning.
 This display uses the same visibility mask as the agent’s observations.
 The browser still receives the full simulation state for spectator mode.
 Routing and decision rules are unchanged.
+
+## Phases 2.12–2.17 · Decisions, personality and assistance
+
+Select a survivor and scroll to **Inspector**. The controller dropdown sets
+the next autonomous decision. A current route finishes first. The inspector
+shows activity, the last decision, needs, backpack contents and ten traits.
+Reset returns the standard preview to Patrol and initial supplies.
+
+| Controller | How a survivor decides |
+| --- | --- |
+| Patrol | Explore near home, wait or sleep based on current conditions. |
+| Random | Sample local moves, waiting, personal care and adjacent aid with a seeded generator. |
+| Rules | Address personal needs, consider approaching or helping a fallen survivor, then rest or patrol. |
+
+Automatic supplies remains a separate convenience setting. Turn it off to
+compare controller choices. Rules can still choose to eat or drink.
+The engine rechecks actions against current state, including route
+reservations, inventory and line of sight. Manual Eat and Drink still allow
+the spectator to care for a fallen survivor using their own backpack.
+
+### Try a rescue
+
+1. Open the [rescue trial](http://127.0.0.1:8000/?rescue=1) in a separate tab.
+   It starts paused on seed 731 with automatic supplies off. Nova uses Rules.
+2. Advance one tick. Atlas takes two damage from dehydration, then Nova gives
+   him water. Her supply falls from 14 to 13. His thirst drops from 100 to 50.
+3. Select Atlas and advance through tick 8. After a three-tick recovery delay,
+   he reaches 28 HP and can move again. Reload the trial to repeat it.
+4. Compare a different controller before stepping, or choose **Give water**
+   in Nova’s inspector to intervene while paused.
+
+A visible incapacitated survivor signals hunger or thirst at 80% or more.
+The helper must be awake, active, within one clear step of the recipient
+and carrying the right item. A portion relieves 50 points of the matching
+need. It adds no HP. Any remaining critical need can still prevent healing.
+Characters lift a ration or water bottle and reach out to offer supplies.
+Close figures are spaced apart visually. The simulation uses grid positions.
+
+### What the traits do
+
+Rules weighs empathy, generosity, loyalty and trust against selfishness,
+aggression, caution, travel distance, personal need and the cost of giving
+away the last portion. Intelligence influences when survivors eat or drink.
+Creativity changes how many nearby approach tiles they consider. Trait scores
+are fixed initial tuning values. Individual relationships and learned policies
+are future work.
+
+See the [controllers](src/battle_world/controllers.py), [engine](src/battle_world/preview.py)
+and [action tests](tests/test_actions.py).

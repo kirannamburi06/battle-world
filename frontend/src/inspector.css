@@ -1,0 +1,105 @@
+.inspector {
+  border: 1px solid #37504e;
+  background: #161e1e;
+  border-radius: 8px;
+  padding: 14px 16px;
+  font-size: 12px;
+  color: #bdcdca;
+  display: grid;
+  gap: 12px;
+}
+.inspector header,
+.inspector footer,
+.decision,
+.vitals,
+.assist {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.inspector header,
+.inspector footer,
+.inspector h2 {
+  height: auto;
+  padding: 0;
+  margin: 0;
+  background: none;
+  border: none;
+  position: static;
+}
+.inspector h2 {
+  color: #93e6d8;
+  font:
+    700 19px "Barlow Condensed",
+    sans-serif;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-transform: uppercase;
+}
+.inspector select,
+.assist button {
+  background: #233633;
+  color: #adf8e7;
+  font: inherit;
+  border: 1px solid #446560;
+  border-radius: 5px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.decision {
+  justify-content: flex-start;
+  padding: 9px 12px;
+  background: #202b2b;
+  border-radius: 4px;
+}
+.decision b,
+.vitals b,
+.traits b {
+  color: var(--gold);
+}
+.inspector summary {
+  cursor: pointer;
+  color: #ebeeeb;
+}
+.traits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(208px, 1fr));
+  gap: 9px 28px;
+  margin-top: 14px;
+}
+.traits div {
+  display: grid;
+  grid-template-columns: 100px 1fr 18px;
+  align-items: center;
+  gap: 8px;
+  text-transform: capitalize;
+}
+.traits span {
+  background: #313d3c;
+}
+.traits i {
+  border-radius: 2px;
+  display: block;
+  height: 5px;
+  background: #7ad4bf;
+}
+.inspector footer {
+  border-top: 1px solid var(--edge);
+  padding-top: 10px;
+  font-size: 11px;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.inspector a {
+  color: #91edd7;
+}
+.assist {
+  color: #ffab93;
+  justify-content: flex-start;
+}
+.gear {
+  color: #a4b5b4;
+}

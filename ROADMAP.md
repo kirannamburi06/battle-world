@@ -4,13 +4,13 @@
 
 **Target release** · v1.0.0
 
-**Current milestone** · Phase 2.11 complete · fog of war
+**Current milestone** · Phase 2 complete · survivor actions, traits and assistance
 
-**Next** · Phase 2.12, action validation and baseline controllers
+**Next** · Phase 3, resources and economy
 
 Battle World is a local-first simulation for studying how six survivors cooperate,
 compete and build communities in a damaged world. The engine enforces the rules.
-Today, scripted patrols and player commands choose destinations. For v1.0,
+Patrol, Random and Rules controllers make decisions alongside manual orders. For v1.0,
 we plan to compare rule-based decisions, reinforcement learning (RL),
 multi-agent reinforcement learning (MARL), large language models (LLMs)
 and hybrid LLM + RL control. All controllers propose actions through the
@@ -35,8 +35,8 @@ See the [setup and controls](README.md) and [change history](CHANGELOG.md).
 **Current limits.** Terrain damage is generated at startup. Climate and radiation
 do not affect health yet. Each tab has temporary state. A seed recreates the
 starting terrain for a given generator version. Reloading loses progress.
-Players and automatic supplies use finite backpack stock. Survivors cannot
-yet aid one another, change the map or invent tools.
+Players and automatic supplies use finite backpack stock. Nearby survivors can aid an incapacitated peer who needs a ration or water.
+They cannot yet change the map or invent tools.
 
 ## Phase 2 · Agent system
 
@@ -54,12 +54,16 @@ demonstrates the new rule. Track completed steps here as they land.
 - [x] **2.9** Earn Navigation and Hauling XP through travel. Reduce walking energy costs and increase carrying capacity with practice. Show levels, bonuses and progress for each survivor.
 - [x] **2.10** Limit terrain and survivor observations by line of sight, daylight, energy and Navigation. Show the selected survivor’s view on the map.
 - [x] **2.11** Display fog of war from each survivor’s perspective. Limit terrain inspection, destination selection and visible contacts to current sight.
-- [ ] **2.12** Validate and execute actions through the simulation engine. Implement random and rule-based controllers as baselines.
-- [ ] **2.13** Improve models and animate survivor actions.
-- [ ] **2.14** Show needs, equipment and actions in an agent inspector.
-- [ ] **2.15** Test interactions between needs, actions, perception and the UI.
-- [ ] **2.16** Add empathy, generosity, aggression, loyalty, selfishness, trust, intelligence and creativity. Test how these traits influence choices under the same conditions.
-- [ ] **2.17** Let a survivor offer food or water to a nearby incapacitated agent. Check perception, reach and inventory. Consume one portion and relieve the matching need so normal health recovery can resume.
+- [x] **2.12** Validate and execute actions through the simulation engine. Implement random and rule-based controllers as baselines.
+- [x] **2.13** Add field gear and articulated arms. Animate eating, drinking and offering aid.
+- [x] **2.14** Show needs, equipped backpack, current action, controller and last decision in an agent inspector.
+- [x] **2.15** Test interactions between needs, actions, perception and the UI.
+- [x] **2.16** Add empathy, generosity, aggression, loyalty, selfishness, trust, intelligence and creativity. Test how these traits influence choices under the same conditions.
+- [x] **2.17** Let a survivor offer food or water to a nearby incapacitated agent. Check perception, reach and inventory. Consume one portion and relieve the matching need so normal health recovery can resume.
+
+Try the [rescue trial](http://127.0.0.1:8000/?rescue=1) on the local server.
+Phase 2 uses fixed trait scores and explicit decision rules. Learning, relationships
+that change over time and medical treatment remain future work.
 
 ## Remaining v1.0 milestones
 

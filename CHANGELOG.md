@@ -8,6 +8,21 @@ The dates below are implementation dates from Git history.
 
 ## Unreleased
 
+### Phases 2.12–2.17 · Decisions and survivor assistance
+
+- **2.12** Route controller proposals and player orders through engine checks.
+  Select Patrol, seeded Random or Rules per survivor. Existing routes continue.
+- **2.13** Add goggles, scarves, belts, articulated elbows and item gestures.
+  Visually separate nearby figures while retaining their simulated positions.
+- **2.14** Inspect current activity, last decision, needs, backpack, personality
+  and visible distress requests. Switch controllers from the inspector.
+- **2.15** Test decisions under matched conditions, rejected actions, supply
+  accounting, sight limits, recovery and the dashboard rescue flow.
+- **2.16** Add eight social and cognitive traits. Rules weighs aid costs,
+  anticipates personal needs and varies approaches using these scores.
+- **2.17** Allow a nearby survivor to spend a ration or water on an incapacitated
+  peer with a matching urgent need. Add an isolated, paused rescue trial.
+
 ### Phase 2.11 · Fog of war
 
 - Add optional fog of war to the 3D viewer. Use the selected survivor’s
