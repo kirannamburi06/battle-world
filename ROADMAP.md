@@ -35,6 +35,8 @@ See the [setup and controls](README.md) and [change history](CHANGELOG.md).
 **Current limits.** Terrain damage is generated at startup. Climate and radiation
 do not affect health yet. Each tab has temporary state. A seed recreates the
 starting terrain for a given generator version. Reloading loses progress.
+Players and automatic supplies can relieve hunger and thirst. Survivors cannot
+yet aid one another, change the map or invent tools.
 
 ## Phase 2 · Agent system
 
@@ -56,29 +58,66 @@ demonstrates the new rule. Track completed steps here as they land.
 - [ ] **2.13** Improve models and animate survivor actions.
 - [ ] **2.14** Show needs, equipment and actions in an agent inspector.
 - [ ] **2.15** Test interactions between needs, actions, perception and the UI.
+- [ ] **2.16** Add empathy, generosity, aggression, loyalty, selfishness, trust, intelligence and creativity. Test how these traits influence choices under the same conditions.
+- [ ] **2.17** Let a survivor offer food or water to a nearby incapacitated agent. Check perception, reach and inventory. Consume one portion and relieve the matching need so normal health recovery can resume.
 
-## Remaining v1 milestones
+## Remaining v1.0 milestones
 
 The following milestones are planned. Each row pairs the engineering work with
 a behavior we should be able to demonstrate.
 
 | Phase | Planned capabilities | Demonstration |
 | --- | --- | --- |
-| 3 · Resources and economy | Food, water, loot, scavenging, hunting, fishing, farming, gathering, purification, cooking, crafting, carrying limits, ownership, durability, depletion, regeneration and barter | A survivor finds water, purifies it and trades a surplus |
-| 4 · Persistence and replay | SQLite, multiple worlds, manual saves, autosaves, snapshots, action and event logs, experiment settings, seeds, controller versions, decision logs and timeline controls | Resume a closed world and reconstruct a recorded run from its decisions |
+| 3 · Resources and economy | Food, water, loot, scavenging, hunting, fishing, farming, gathering, purification, cooking, crafting, carrying limits, ownership, durability, depletion, regeneration, barter, mutable terrain, material properties and resource transformation | A survivor finds water, purifies it and trades a surplus |
+| 4 · Persistence and replay | SQLite, multiple worlds, manual saves, autosaves, snapshots, action and event logs, experiment settings, seeds, controller versions, decision logs timeline controls and persistent environmental changes | Resume a closed world and reconstruct a recorded run from its decisions |
 | 4.5 · RL environment | Run the engine without graphics. Define seeded resets, per-agent observations, valid actions, rewards and episode endings | Run an entire episode from a fixed seed and verify that each agent sees only its permitted observations |
 | 4.6 · Single-agent RL | Train one survivor on survival tasks, track rewards and save policy checkpoints | Load a trained policy in the 3D viewer and compare survival against random and rule-based controllers on unseen seeds |
-| 4.7 · MARL | Train six survivors in one world with shared resources. Compare individual rewards with team rewards | Measure survival, resource sharing and competition under both reward schemes |
-| 5 · LLM integration | Local and hosted model adapters, per-agent prompts and models, observations, goals, planning, structured actions, validation, scheduling, failure handling, latency and token costs | An agent chooses a destination from its observations and the engine checks the action |
+| 4.7 · MARL | Train six survivors in one world with shared resources. Compare individual and team rewards in cooperative rescue and resource-sharing experiments | Measure survival, competition and how often a survivor shares their last water ration with a fallen ally |
+| 5 · LLM integration | Local and hosted model adapters, per-agent prompts and models, observations, goals, problem-solving, invention proposals, structured actions, validation, scheduling, failure handling, latency and token costs | An agent chooses a destination from its observations and the engine checks the action |
 | 5.5 · Hybrid LLM + RL | An LLM sets goals. A trained RL policy chooses tactical actions. The engine validates actions and uses A* for movement | Trace a goal such as finding water through action selection and execution. Compare the outcome with RL-only and LLM-only runs |
-| 6 · Memory and relationships | Short- and long-term memory, spatial and social knowledge, retrieval, summarization, forgetting, trust, reputation, fear, gratitude and rivalries | A past rescue influences a later decision and can be inspected |
-| 7 · Communication | Proximity, private and group dialogue, help, negotiation, promises, threats, deception, rumors, radios and transcripts | Trace who heard a claim and how it spread |
-| 8 · Combat and death | Attack, defense, equipment, injuries, healing, escape, surrender, theft, group combat, permanent death, looting and cause tracking | Reconstruct an injury or death from the event log |
-| 9 · Social dynamics | Cooperation, alliances, betrayal, factions, leadership, loyalty, shared resources, collective planning, conflict resolution, beliefs and norms | Inspect how a group's relationships and territory changed |
-| 10 · Civilization | Construction, repair, storage, farming, settlements, ownership, labor, trade networks, elections, voting, laws, taxation, enforcement and collapse | Observe a settlement form and track its institutions over time |
-| 11 · Environment | Weather, seasons, drought, storms, floods, fire, earthquakes, radiation, temperature effects, shortages, destruction and recovery | Follow a disaster from terrain changes to survivor responses |
-| 12 · Research | Configurable rules and personalities, repeated runs, model comparisons, statistics, dashboards, reproducibility reports, CSV and JSON exports | Compare models across matched seeds and inspect outcomes and costs |
+| 6 · Memory and relationships | Short- and long-term memory, spatial and social knowledge, retrieval, summarization, forgetting, discovery records, knowledge retention, trust, reputation, fear, gratitude and rivalries | A past rescue influences a later decision and can be inspected |
+| 7 · Communication | Proximity, private and group dialogue, help, negotiation, promises, threats, deception, rumors, radios, transcripts, teaching, knowledge transfer and cultural transmission | Trace who heard a claim and whether a taught technique spreads beyond the original group |
+| 8 · Combat and death | Attack, defense, equipment, injuries, healing, first aid, carrying injured survivors to safety, medical treatment, escape, surrender, theft, group combat, permanent death, looting and cause tracking | Reconstruct an injury or death from the event log |
+| 9 · Social dynamics | Cooperation, trust, altruism, moral decisions under scarcity, alliances, betrayal, factions, leadership, loyalty, shared resources, collective planning, conflict resolution, beliefs and norms | Inspect how a group's relationships and territory changed |
+| 10 · Civilization | Construction, repair, technological discovery, storage, farming, settlements, ownership, labor, trade networks, elections, voting, laws, taxation, enforcement and collapse | Study whether settlements emerge and how their institutions change over time |
+| 10.5 · Invention, technology and knowledge evolution | Design, build, test, refine and teach inventions under simulated material and physical constraints | Follow a raft from a failed prototype to a usable design that another group can reproduce |
+| 11 · Environment | Weather, seasons, drought, storms, floods, fire, earthquakes, radiation, temperature effects, shortages, destruction, recovery and ecosystem responses to human activity | Follow a disaster through survivor responses and compare forest regrowth after different harvesting practices |
+| 12 · Research | Configurable rules and personalities, repeated runs, model comparisons, statistics, dashboards, studies of technological and societal evolution, reproducibility reports, CSV and JSON exports | Compare models across matched seeds and inspect outcomes and costs |
 | 13 · Release | Profiling, memory and rendering improvements, animation, original audio, recording, reliability, security, CI/CD, Docker, cross-platform installation, licensing, contributor and research documentation, demo and GitHub release | Install from a clean checkout and reproduce a documented experiment |
+
+## Planned v1.0 experiments
+
+### Rescue and cooperation · Phases 2–9
+
+Atlas collapses from dehydration. Nova has one bottle of water. Can she see
+Atlas, reach him and afford to give up her last drink? Compare decisions to
+help, leave or exploit him as scarcity, nearby threats, personality, past
+rescues and trust change. Disable automatic supplies for these trials.
+Record what Nova knew, her choice, the cost to her and whether Atlas recovered.
+Distinguish sharing water from later medical treatment and evacuation.
+
+### A world survivors can change · Phases 3–4 and 10–11
+
+Keep the seeded starting terrain separate from each world's changes. Let
+survivors fell trees, mine rock, plant fields, repair ruins, build shelters
+and roads, bridge rivers and damage settlements. Update the 3D view, A*
+routes, visibility and available resources as the world changes.
+
+Verify this by building a bridge, saving and reloading, then destroying it.
+A route should cross the saved bridge and reroute after its destruction.
+Replay the construction and destruction from the event log. A fresh world
+with the same seed should still have the original crossing conditions.
+
+### Phase 10.5 · Invention, technology and knowledge evolution
+
+- [ ] **10.5.1 · Recipes.** Start with known combinations such as wood and stone for an axe. Check tools, materials, labor and the resulting object's durability.
+- [ ] **10.5.2 · Experimental discovery.** Model properties such as flammability, hardness, buoyancy and strength. Let agents try combinations, observe failures and remember working techniques. Test whether a survivor can discover a way to cook food using fire.
+- [ ] **10.5.3 · Original designs.** Let controllers, including LLMs, propose assemblies from available parts. For a river crossing, test a raft made from logs and rope against the intended load. Let the designer revise the prototype after a failed trial.
+- [ ] **10.5.4 · Knowledge transfer.** Record the inventor, design revisions, test results and who learned each technique. Test whether another survivor can rebuild the raft after the inventor leaves and whether a second settlement improves it.
+
+The engine validates structured proposals, consumes resources and determines
+outcomes using implemented rules. Agents have no access to edit the simulator
+or execute arbitrary code. New designs must work within the simulated physics.
 
 ## Training and evaluation
 
@@ -103,6 +142,9 @@ believed and what it chose to do. These questions are hypotheses to investigate.
 - When does scarcity encourage cooperation, and when does it prompt violence?
 - Can trust recover after betrayal?
 - Can institutions and knowledge outlast their founders?
+- Across matched worlds, how do teaching and resource scarcity affect time to
+  first discovery, adoption across settlements and the survival of institutions?
+  Include runs where a technology or settlement never emerges.
 
 Record the generator version, seeds, configuration, model versions and actions
 for comparisons. Review prior research before making novelty claims.

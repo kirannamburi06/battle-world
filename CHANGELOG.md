@@ -8,6 +8,19 @@ The dates below are implementation dates from Git history.
 
 ## Unreleased
 
+### v1.0 roadmap expansion · Planned work
+
+- **Updated the [roadmap](ROADMAP.md)** with personality traits, food and water
+  assistance, cooperative rescue experiments, first aid and social decisions
+  under scarcity.
+- **Added plans** for a world survivors can change, persistent construction
+  and destruction, ecosystem effects and research into how societies evolve.
+- **Added Phase 10.5 · Invention, technology and knowledge evolution.** The plan
+  connects crafting and material experiments to engine-tested designs, memory,
+  teaching and knowledge transfer between settlements.
+
+These changes document future work. Phase 2.5 remains the current preview.
+
 ### Phase 2.5 · Hunger and thirst
 
 - **Added** · Individual hunger and thirst meters, read-only controller observations,
