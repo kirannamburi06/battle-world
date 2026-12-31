@@ -81,7 +81,41 @@ class Assist:
     item: Item
 
 
-type Action = MoveTo | Wait | TakeNap | Rest | Wake | Consume | Assist
+@dataclass(frozen=True, slots=True)
+class Gather:
+    position: Position
+
+
+@dataclass(frozen=True, slots=True)
+class DrinkAtBank:
+    source: Position
+
+
+def freshwater(view: Vision, p: Position) -> bool:
+    tile = view.tile_at(p)
+    return bool(tile and tile.biome in ("River", "Lake") and tile.feature != "Bridge")
+
+
+def banks(o: Observation):
+    """Walkable, visible banks in order of distance. Do not consult the map."""
+    taken = {c.position for c in o.vision.contacts}
+    for r in range(o.vision.radius + 1):
+        for dx in range(-r, r + 1):
+            for dy in range(-r, r + 1) if abs(dx) == r else (-r, r):
+                p = Position(o.position.x + dx, o.position.y + dy)
+                tile = o.vision.tile_at(p)
+                if not tile or tile.blocked or p in taken or tile.feature == "Bridge":
+                    continue
+                for u, v in DIRECTIONS[:4]:
+                    water = Position(p.x + u, p.y + v)
+                    if freshwater(o.vision, water):
+                        yield p, water
+                        break
+
+
+type Action = (
+    Gather | DrinkAtBank | MoveTo | Wait | TakeNap | Rest | Wake | Consume | Assist
+)
 
 
 class Controller(Protocol):
@@ -158,6 +192,13 @@ class RandomController:
         for item, need in [(Item.WATER, o.needs.thirst), (Item.RATION, o.needs.hunger)]:
             if need and o.inventory.count(item):
                 options.append(Consume(item))
+        if o.needs.thirst and not o.inventory.water:
+            for dx, dy in DIRECTIONS[:4]:
+                source = Position(o.position.x + dx, o.position.y + dy)
+                if freshwater(o.vision, source):
+                    options.append(DrinkAtBank(source))
+        if o.position in o.vision.food:
+            options.append(Gather(o.position))
         for contact in o.vision.contacts:
             if distance(o.position, contact.position) == 1:
                 options.extend(
@@ -206,6 +247,17 @@ class RuleController(PatrolController):
                 if choices:
                     # More creative survivors consider alternate approaches.
                     return MoveTo(self.rng.choice(choices[: 1 + t.creativity // 3]))
+        if o.needs.thirst >= threshold and not o.inventory.water:
+            for bank, source in banks(o):
+                if bank == o.position:
+                    return DrinkAtBank(source)
+                return MoveTo(bank)
+        if o.needs.hunger >= threshold and not o.inventory.ration:
+            taken = {c.position for c in o.vision.contacts}
+            available = [p for p in o.vision.food if p not in taken]
+            if available:
+                spot = min(available, key=lambda p: distance(o.position, p))
+                return Gather(spot) if spot == o.position else MoveTo(spot)
         if o.energy.level <= 25:
             return Rest()
         return PatrolController.decide(self, o)

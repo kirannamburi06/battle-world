@@ -27,6 +27,7 @@ class Agent:
     progress: float = 0.0
     motion: list[dict[str, float]] = field(default_factory=list)
     manual: bool = False
+    dead: bool = False
     decision: str = "Ready"
     gesture: str = ""
     sequence: int = 0
@@ -110,13 +111,17 @@ class Agent:
 
     def reserved(self) -> set[Position]:
         """Reserve the entire edge while moving between tile centers."""
+        if self.dead:
+            return set()
         if self.progress:
             return footprint(self.position, self.path[0])
         return {self.position}
 
     def snapshot(self) -> dict:
         task = self.task
-        if self.health.incapacitated:
+        if self.dead:
+            task = "Dead"
+        elif self.health.incapacitated:
             task = "Incapacitated"
         elif self.sleep.asleep:
             task = "Sleeping"
@@ -129,6 +134,7 @@ class Agent:
             task = "Walking" if self.path else self.decision
         return dict(
             **asdict(self.profile),
+            dead=self.dead,
             policy=self.controller.label,
             decision=self.decision,
             gesture=self.gesture,

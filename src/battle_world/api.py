@@ -6,6 +6,7 @@ from pathlib import Path
 from fastapi import FastAPI, Response, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 
+from .demo import Survival
 from .landscape import DEFAULT_SEED, generate
 from .preview import Preview
 
@@ -22,12 +23,23 @@ def terrain(seed: int):
 
 
 @app.websocket("/ws")
-async def stream(socket: WebSocket, seed: int = DEFAULT_SEED, rescue: bool = False):
+async def stream(
+    socket: WebSocket,
+    seed: int = DEFAULT_SEED,
+    rescue: bool = False,
+    survival: str = "",
+):
     await socket.accept()
     if not 0 <= seed <= 999999:
         await socket.close(code=1008)
         return
-    world = await asyncio.to_thread(Preview, seed)
+    if survival:
+        if survival not in ("Rules", "Random") or seed != DEFAULT_SEED or rescue:
+            await socket.close(code=1008)
+            return
+        world = await asyncio.to_thread(Survival, survival)
+    else:
+        world = await asyncio.to_thread(Preview, seed)
     if rescue and seed == DEFAULT_SEED:
         world.rescue_trial()
     try:

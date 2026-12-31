@@ -56,6 +56,7 @@ class Vision:
     radius: int = 0
     cells: bytes = b""
     contacts: tuple[Contact, ...] = ()
+    food: tuple[Position, ...] = ()
 
     def tile_at(self, point: Position) -> Tile | None:
         dx, dy = point.x - self.origin.x, point.y - self.origin.y
@@ -163,7 +164,7 @@ def perceive(
     view = field(land, observer.position, radius)
     contacts = []
     for other in agents:
-        if other is observer or view.tile_at(other.position) is None:
+        if other.dead or other is observer or view.tile_at(other.position) is None:
             continue
         status = "active"
         if other.health.incapacitated:

@@ -13,12 +13,14 @@ from .controllers import (
     Assist,
     Consume,
     Controller,
+    DrinkAtBank,
     MoveTo,
     PatrolController,
     Rest,
     TakeNap,
     Wait,
     Wake,
+    freshwater,
 )
 from .health import Health
 from .inventory import Item
@@ -166,6 +168,8 @@ ROSTER = [
 
 
 class Preview:
+    permanent_death = False
+
     def __init__(
         self,
         seed=DEFAULT_SEED,
@@ -260,6 +264,8 @@ class Preview:
     def _apply(
         self, agent: Agent, action: Action, manual: bool, others: set[Position] | None
     ) -> str:
+        if agent.dead:
+            return "Dead"
         if isinstance(action, Wake):
             agent.sleep = agent.sleep.wake()
             return "Awake"
@@ -287,6 +293,25 @@ class Preview:
         if isinstance(action, Rest):
             agent.energy = agent.energy.rest()
             return "Resting until full" if agent.energy.resting else "Full energy"
+        if isinstance(action, DrinkAtBank):
+            source = action.source
+            if (
+                not isinstance(source, Position)
+                or agent.energy.resting
+                or agent.progress
+                or abs(source.x - agent.position.x) + abs(source.y - agent.position.y)
+                != 1
+            ):
+                return "Move to the bank first"
+            view = self.vision(agent)
+            here = view.tile_at(agent.position)
+            if not here or here.feature == "Bridge" or not freshwater(view, source):
+                return "No visible freshwater"
+            if not agent.needs.thirst:
+                return "Already satisfied"
+            agent.needs = agent.needs.drink()
+            agent.signal("drink")
+            return "Drank from the bank"
         if isinstance(action, Assist):
             if agent.energy.resting:
                 return "Resting"
@@ -344,11 +369,19 @@ class Preview:
         self.minutes += 1
         occupied = set().union(*(a.reserved() for a in self.agents))
         for agent in self.agents:
+            if agent.dead:
+                continue
             point = agent.position
             # Earlier movements stay reserved for this tick to prevent crossings.
             others = occupied - agent.reserved()
             agent.motion.clear()
             agent.advance_survival(self.tick, self.auto_supply)
+            if self.permanent_death and not agent.health.hp:
+                agent.dead = True
+                agent.decision = "Died"
+                agent.path.clear()
+                agent.progress = 0
+                continue
             interrupted = agent.health.incapacitated or bool(agent.needs.damage)
             sleeping = agent.sleep.asleep and not interrupted
             agent.sleep = agent.sleep.advance(interrupted=interrupted)
