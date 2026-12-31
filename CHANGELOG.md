@@ -8,6 +8,16 @@ The dates below are implementation dates from Git history.
 
 ## Unreleased
 
+### MVP 1 · Last Water
+
+- Add a 90-tick survival trial on seed 731 with matching Rules and Random
+  starts, a live field log, camera controls, summaries and a headless runner.
+- Let survivors drink at visible river and lake banks. The MVP assumes
+  freshwater is safe. Reject bridges, distant water and ocean tiles.
+- Add twelve single-ration crates and permanent death to the trial. Disable
+  manual interventions there and preserve the standard sandbox recovery rules.
+- Track the v0.1.0 release separately in [MVP_ROADMAP.md](MVP_ROADMAP.md).
+
 ### Starting supplies and Phase 3 planning
 
 - Reduce starting water from 14 to 3 bottles per survivor. Keep 7 rations

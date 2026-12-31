@@ -3,7 +3,41 @@
 A local simulation for studying how six autonomous agents cooperate and compete
 for survival in a wasteland.
 
-[Project roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
+[MVP roadmap](MVP_ROADMAP.md) · [Full roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
+
+## Try Last Water in under a minute
+
+Start the local app using the [setup instructions](#phase-08-preview).
+Open [Rules](http://127.0.0.1:8000/?survival=Rules) and click **Start trial**.
+The challenge runs for 90 simulated minutes at 4× by default, about 23 seconds
+plus rendering time. Select a survivor to follow, use the eye to highlight
+their sight and check the field log for decisions. Then switch to
+[Random](http://127.0.0.1:8000/?survival=Random) for the same starting state.
+
+![Last Water survival trial](docs/last-water.png)
+
+Atlas starts down with 18 HP. Nova has the only bottle. Four hungry,
+thirsty survivors must find freshwater and food. Twelve gold crates each
+contain a single ration. Agents see local resources, propose actions and
+travel using eight-way A*. Python checks visibility, distance, stock and
+capacity. FastAPI streams each tick over WebSockets to React and Three.js.
+
+| Seed 731 · tick 90 | Alive | Group HP | River drinks | Rations collected | Aid given |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Rules | 6/6 | 600/600 | 7 | 4 | 1 |
+| Random | 2/6 | 157/600 | 3 | 0 | 0 |
+
+These are two deterministic runs of one deliberately difficult scenario.
+They demonstrate mechanics and cannot establish general policy performance.
+Run `uv run python -m battle_world.demo` from the project root for both
+summaries and event histories without a browser.
+
+**Scope.** The challenge disables player interventions and automatic
+supplies. At zero HP death is permanent until reset. The ordinary sandbox
+keeps its injury and recovery rules. Rules can seek visible river and lake
+banks when bottled water runs out. The MVP treats freshwater as safe and
+unlimited. Disease, water treatment, LLM control and multi-seed evaluation
+remain planned.
 
 ## Development
 
@@ -326,8 +360,8 @@ On default Patrol with automatic supplies enabled, survivors drink at
 ticks 160, 260 and 360. The third drink uses the last bottle at 14:00.
 Dehydration costs 2 HP per tick starting at tick 500 (16:20). Use the
 backpack **+** control to replenish water during longer experiments.
-Drinking from rivers and lakes and finding rare sealed bottles are planned
-for Phase 3.
+The Rules controller can seek a visible bank after bottled supplies run
+out. Finding rare sealed bottles is planned for Phase 3.
 
 Controllers receive a read-only `observation.inventory` with item counts,
 weight and capacity. See [Inventory](src/battle_world/inventory.py) and the
