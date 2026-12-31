@@ -513,3 +513,46 @@ test("rescue trial links perception, policy, aid and recovery", async ({
   await expect(panel).toContainText("2 water");
   await expect(panel.locator(".assist")).toHaveCount(0);
 });
+test("Last Water runs autonomously, reports results and resets", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("http://127.0.0.1:8000/?survival=Rules");
+  const start = page.getByRole("button", { name: "Start trial", exact: true });
+  await expect(start).toBeEnabled({ timeout: 20000 });
+  await expect(page.locator(".crew")).toHaveCount(6);
+  await page.getByTitle("Step one minute").click();
+  await expect(page.locator(".live")).toContainText("1 / 90");
+  await page.getByRole("button", { name: "Resume" }).click();
+  await expect(page.locator(".history")).toContainText(/Echo ate a ration/i, {
+    timeout: 10000,
+  });
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  await expect(page.locator(".location")).toContainText("PAUSED");
+  await page.waitForTimeout(350);
+  await page.screenshot({
+    path: "test-results/last-water.png",
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Resume" }).click();
+  await expect(page.locator(".outcome")).toContainText("6 alive", {
+    timeout: 45000,
+  });
+  await expect(page.locator(".metrics")).toContainText(/Rations found\s*4/);
+  await expect(page.locator(".history")).toContainText("Atlas recovered");
+  await expect(page.locator(".history")).toContainText(
+    "Nova gave water to Atlas",
+  );
+  await page.getByTitle("Restart trial").click();
+  await expect(page.locator(".live")).toHaveText("TICK 0 / 90");
+  await expect(page.locator(".history")).toContainText("Waiting");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("link", { name: "Random", exact: true }).click();
+  await expect(start).toBeEnabled({ timeout: 15000 });
+  await expect(page.locator(".location")).toContainText("Random");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  expect(errors).toEqual([]);
+});

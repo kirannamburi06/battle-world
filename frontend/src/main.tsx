@@ -1,3 +1,4 @@
+import { Challenge } from "./Challenge";
 import { inSight } from "./fog";
 import { Inspector } from "./Inspector";
 import type { Vision } from "./vision";
@@ -131,6 +132,9 @@ function Sprite({ index: i }: { index: number }) {
 const trial = new URLSearchParams(location.search).get("rescue") === "1";
 function App() {
   const [seed, setSeed] = useState(731);
+  const mode = new URLSearchParams(location.search).get("survival");
+  if (mode === "Rules" || mode === "Random")
+    return <Challenge policy={mode} colors={colors} />;
   return <Session key={seed} seed={seed} regenerate={setSeed} />;
 }
 function Session({
@@ -369,6 +373,14 @@ function Session({
           <i style={{ background: online ? "#75e1b3" : "#ff906e" }} />
           {online ? "CONNECTED" : "CONNECTING"}
         </div>
+        <a
+          className="trialLink"
+          href="/?survival=Rules"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Survival trial ↗
+        </a>
         <div className="clock">
           {minutes % 1440 >= 360 && minutes % 1440 < 1080 ? (
             <Sun size={19} />

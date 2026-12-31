@@ -40,8 +40,40 @@ export function mountWorld(
   scene.add(sun, sun.target, ambient);
   const { land, flames, box, rock } = buildIsland(atlas, scene);
 
+  // Challenge food lives in the simulation. Reuse meshes across pickups and resets.
+  const supplies: T.Group[] = [];
+  function updateSupplies(points: Position[]) {
+    while (supplies.length < points.length) {
+      const crate = new T.Group();
+      function part(
+        w: number,
+        h: number,
+        d: number,
+        x: number,
+        y: number,
+        color: number,
+      ) {
+        const m = new T.Mesh(box, new T.MeshLambertMaterial({ color }));
+        m.scale.set(w, h, d);
+        m.position.set(x, y, 0);
+        crate.add(m);
+      }
+      part(0.22, 0.15, 0.18, 0, 0.08, 0xc68028);
+      part(0.235, 0.036, 0.19, 0, 0.17, 0xffd770);
+      for (const x of [-0.07, 0.07]) part(0.027, 0.19, 0.2, x, 0.098, 0x593920);
+      supplies.push(crate);
+      scene.add(crate);
+    }
+    supplies.forEach((crate, i) => {
+      crate.visible = i < points.length;
+      if (crate.visible) {
+        const { x, z } = toScene(points[i], atlas.meta.world);
+        crate.position.set(x, height(x, z), z);
+      }
+    });
+  }
   let showVision = false;
-  let latest: Observer[] = [];
+  let latest: (Observer & { dead?: boolean })[] = [];
   const drift = skyline(scene, atlas);
   const shroud = sceneryFog(scene, atlas.meta.world);
   const night = new T.Color(0x101c25);
@@ -154,9 +186,11 @@ export function mountWorld(
     }
     const labels = host.parentElement!.querySelectorAll<HTMLElement>(".marker");
     const visible = (i: number) =>
-      !limited ||
-      selected === i ||
-      latest[selected].vision.contacts.includes(latest[i].name);
+      !latest[i].dead &&
+      (!limited ||
+        selected === i ||
+        latest[selected].vision.contacts.includes(latest[i].name));
+    const occupiedLabels: { x: number; y: number }[] = [];
     samples.forEach((point, i) => {
       const { body, ring } = agents[i];
       const { x, z } = toScene(point, atlas.meta.world);
@@ -202,7 +236,21 @@ export function mountWorld(
         el.style.display =
           !body.visible || pos.z > 1 || pos.z < 0 ? "none" : "";
         el.style.left = (pos.x + 1) * 50 + "%";
-        el.style.top = (1 - pos.y) * 50 + "%";
+        let top = (1 - pos.y) * 50;
+        if (el.style.display !== "none" && host.closest(".challenge")) {
+          const x = ((pos.x + 1) * host.clientWidth) / 2;
+          let y = (top * host.clientHeight) / 100;
+          while (
+            occupiedLabels.some(
+              (label) =>
+                Math.abs(x - label.x) < 70 && Math.abs(y - label.y) < 21,
+            )
+          )
+            y -= 22;
+          occupiedLabels.push({ x, y });
+          top = (y * 100) / host.clientHeight;
+        }
+        el.style.top = top + "%";
       }
     });
     if (running)
@@ -248,6 +296,7 @@ export function mountWorld(
     },
     update(data: {
       world: Grid;
+      food?: Position[];
       agents: (Position & {
         name: string;
         gesture: string;
@@ -264,6 +313,7 @@ export function mountWorld(
       tick: number;
     }) {
       latest = data.agents;
+      updateSupplies(data.food ?? []);
       if (limited) refreshFog();
       if (showVision) overlay.update(latest[selected]);
       daylight(data.minutes);

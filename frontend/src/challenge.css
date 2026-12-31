@@ -1,0 +1,156 @@
+.challenge nav,
+.mission,
+.scrub,
+.metrics,
+.metrics span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.challenge nav {
+  margin-left: auto;
+}
+.challenge a,
+.trialLink {
+  color: #93e6d8;
+  text-decoration: none;
+}
+.challenge nav a,
+.trialLink {
+  padding: 8px 10px;
+  border: 1px solid #37504e;
+  border-radius: 5px;
+}
+.challenge nav a[aria-current],
+.challenge .zoom [aria-pressed="true"] {
+  color: var(--gold);
+  border-color: #ab813a;
+  background: #392d1d;
+}
+.challenge main {
+  grid-template-columns: minmax(0, 1fr) 325px;
+  align-items: start;
+}
+.mission {
+  justify-content: space-between;
+}
+.mission h1 {
+  margin: 0;
+  font:
+    700 36px "Barlow Condensed",
+    sans-serif;
+  text-transform: uppercase;
+}
+.mission p {
+  color: #c1c9c3;
+  margin: 5px 0 0;
+}
+.mission button {
+  padding: 10px 14px;
+  white-space: nowrap;
+}
+.challenge .map {
+  aspect-ratio: 1.85;
+}
+.scrub progress {
+  width: 100%;
+  height: 7px;
+  accent-color: var(--gold);
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.metrics span,
+.board {
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+}
+.metrics span {
+  padding: 14px;
+}
+.metrics b,
+.board small {
+  margin-left: auto;
+  color: #96e1ce;
+}
+.board {
+  overflow: hidden;
+}
+.board h2 {
+  font-size: 20px;
+  padding: 12px 16px;
+}
+.crew {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  text-align: left;
+  gap: 3px;
+  width: 100%;
+  background: #191e1e;
+  border-top: 1px solid var(--edge);
+  padding: 9px 16px;
+  border-radius: 0;
+}
+.crew[aria-pressed="true"] {
+  background: #302b21;
+  box-shadow: inset 3px 0 var(--gold);
+}
+.crew div {
+  grid-column: 1/-1;
+  font-size: 11px;
+  color: #c7cdc7;
+}
+.crew div:last-child {
+  color: #99aaa6;
+}
+.outcome,
+.history {
+  padding: 12px 16px;
+  line-height: 1.65;
+  color: #bcd2cb;
+  font-size: 11px;
+}
+.outcome {
+  background: #132b29;
+  border-block: 1px solid #30504a;
+}
+.outcome h2 {
+  padding: 0;
+  color: #9ef5e0;
+}
+.history {
+  max-height: 140px;
+  overflow: auto;
+  padding-top: 0;
+}
+.history b {
+  color: var(--gold);
+}
+@media (max-width: 960px) {
+  .challenge main {
+    grid-template-columns: 1fr;
+  }
+  .challenge .map {
+    aspect-ratio: 1.4;
+  }
+  .metrics span {
+    padding: 8px;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .challenge nav {
+    gap: 4px;
+  }
+  .challenge nav a {
+    padding: 5px;
+  }
+  .challenge header {
+    flex-wrap: wrap;
+  }
+  .metrics {
+    font-size: 10px;
+    gap: 5px;
+  }
+}
