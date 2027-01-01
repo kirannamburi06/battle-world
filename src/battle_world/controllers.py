@@ -8,6 +8,7 @@ from typing import Protocol
 from .energy import Energy
 from .health import Health
 from .inventory import Inventory, Item
+from .memory import Knowledge
 from .navigation import DIRECTIONS
 from .needs import SUPPLY_AT, Needs
 from .profiles import Profile
@@ -31,6 +32,7 @@ class Observation:
     inventory: Inventory
     skills: Skills
     vision: Vision
+    knowledge: Knowledge | None = None
 
     @property
     def nearby(self) -> int:
@@ -165,6 +167,16 @@ def distance(a: Position, b: Position) -> int:
     return max(abs(a.x - b.x), abs(a.y - b.y))
 
 
+def remembered(o, kind):
+    if not o.knowledge:
+        return None
+    return min(
+        (n for n in o.knowledge.recall(kind) if not o.vision.tile_at(n.point)),
+        key=lambda n: distance(n.point, o.position),
+        default=None,
+    )
+
+
 def open_neighbors(obs: Observation, center: Position):
     occupied = {c.position for c in obs.vision.contacts}
     for dx, dy in DIRECTIONS:
@@ -219,6 +231,8 @@ class RuleController(PatrolController):
     def willing(o: Observation, c: Contact, item: Item) -> bool:
         t = o.profile.personality
         support = 2 * t.empathy + t.generosity + t.loyalty + t.trust
+        if o.knowledge:
+            support += dict(o.knowledge.trust).get(c.name, 0)
         risk = t.selfishness * 2 + t.aggression + t.caution
         scarcity = 10 if o.inventory.count(item) == 1 else 0
         need = o.needs.thirst if item is Item.WATER else o.needs.hunger
@@ -252,12 +266,16 @@ class RuleController(PatrolController):
                 if bank == o.position:
                     return DrinkAtBank(source)
                 return MoveTo(bank)
+            if known := remembered(o, "Bank"):
+                return MoveTo(known.point)
         if o.needs.hunger >= threshold and not o.inventory.ration:
             taken = {c.position for c in o.vision.contacts}
             available = [p for p in o.vision.food if p not in taken]
             if available:
                 spot = min(available, key=lambda p: distance(o.position, p))
                 return Gather(spot) if spot == o.position else MoveTo(spot)
+            if known := remembered(o, "Food"):
+                return MoveTo(known.point)
         if o.energy.level <= 25:
             return Rest()
         return PatrolController.decide(self, o)

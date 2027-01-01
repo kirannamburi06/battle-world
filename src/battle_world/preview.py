@@ -28,6 +28,7 @@ from .health import Health
 from .inventory import Item
 from .landscape import BIOMES, CHUNK, DEFAULT_SEED, FEATURES, generate
 from .llm import LanguageController
+from .memory import Journal, Note
 from .navigation import DIAGONAL, DIRECTIONS, can_step, footprint, route
 from .needs import Needs
 from .profiles import Personality, PhysicalAttributes, Profile
@@ -179,7 +180,10 @@ class Preview:
         self,
         seed=DEFAULT_SEED,
         controller_factory: Callable[[str, Random], Controller] | None = None,
+        *,
+        relaxed=False,
     ):
+        self.relaxed = relaxed
         self.controller_factory = controller_factory
         self.land = generate(seed)
         self.tick = 0
@@ -212,6 +216,8 @@ class Preview:
         self.ai = SandboxAI() if self.continuous else None
         if self.continuous:
             self._seed_food()
+            for agent in self.agents:
+                agent.journal = Journal()
 
     def _seed_food(self):
         self.food = set()
@@ -281,6 +287,8 @@ class Preview:
         )
         agent.signal("give-" + item.value)
         target.signal("receive-" + item.value)
+        if target.journal:
+            target.journal.thank(agent.name, self.tick)
         target.decision = f"Received {item.value} from {agent.name}"
         return f"Gave {item.value} to {target.name}"
 
@@ -313,6 +321,8 @@ class Preview:
                 return "Backpack full"
             agent.inventory = agent.inventory.add(Item.RATION)
             self.food.remove(action.position)
+            if agent.journal:
+                agent.journal.write(Note("Depleted", action.position, self.tick))
             return "Gathered a ration"
         if isinstance(action, Wake):
             agent.sleep = agent.sleep.wake()
@@ -423,7 +433,13 @@ class Preview:
             # Earlier movements stay reserved for this tick to prevent crossings.
             others = occupied - agent.reserved()
             agent.motion.clear()
-            agent.advance_survival(self.tick, self.auto_supply)
+            agent.advance_survival(self.tick, self.auto_supply, relaxed=self.relaxed)
+            if agent.journal:
+                view = self.vision(agent)
+                agent.journal.observe(view, self.tick)
+                for peer in self.agents:
+                    if peer is not agent and not peer.dead:
+                        agent.journal.hear(peer, view, self.tick)
             if self.permanent_death and not agent.health.hp:
                 if self.ai:
                     self.ai.cancel(agent)
@@ -512,7 +528,9 @@ class Preview:
             self.speed = int(action)
         elif action == "reset":
             self.close()
-            self.__init__(self.land.seed, self.controller_factory)
+            self.__init__(self.land.seed, self.controller_factory, relaxed=self.relaxed)
+        elif action == "toggle-pace":
+            self.relaxed = not self.relaxed
         elif action == "toggle-death":
             self.permanent_death = not self.permanent_death
             self.notice = "Permanent death " + ("on" if self.permanent_death else "off")
@@ -656,6 +674,7 @@ class Preview:
         return dict(
             food=[asdict(p) for p in sorted(self.food, key=lambda p: (p.x, p.y))],
             permanent_death=self.permanent_death,
+            relaxed=self.relaxed,
             inference=self.ai.snapshot()
             if self.ai
             and (

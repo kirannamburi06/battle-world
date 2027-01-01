@@ -7,6 +7,7 @@ from .controllers import Controller, Observation
 from .energy import Energy
 from .health import MAX_HP, Health
 from .inventory import Inventory, Item
+from .memory import Journal
 from .navigation import footprint
 from .needs import SUPPLY_AT, Needs
 from .profiles import Profile
@@ -28,6 +29,7 @@ class Agent:
     motion: list[dict[str, float]] = field(default_factory=list)
     manual: bool = False
     dead: bool = False
+    journal: Journal | None = None
     decision: str = "Ready"
     gesture: str = ""
     sequence: int = 0
@@ -77,8 +79,9 @@ class Agent:
         self.decision = "Ate a ration" if item is Item.RATION else "Drank water"
         return True
 
-    def advance_survival(self, tick: int, auto_supply: bool):
-        self.needs = self.needs.advance(tick)
+    def advance_survival(self, tick: int, auto_supply: bool, *, relaxed=False):
+        if not relaxed or tick % 2 == 0:
+            self.needs = self.needs.advance(tick // 2 if relaxed else tick)
         if auto_supply:
             if self.needs.hunger >= SUPPLY_AT:
                 self.consume(Item.RATION)
@@ -107,6 +110,7 @@ class Agent:
             self.inventory,
             self.skills,
             vision or Vision(self.position),
+            self.journal.read() if self.journal else None,
         )
 
     def reserved(self) -> set[Position]:
@@ -135,6 +139,7 @@ class Agent:
         return dict(
             **asdict(self.profile),
             dead=self.dead,
+            journal=self.journal.snapshot() if self.journal else None,
             policy=self.controller.label,
             decision=self.decision,
             gesture=self.gesture,
