@@ -2,7 +2,7 @@
 
 from collections import deque
 from collections.abc import Callable
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from math import hypot
 from random import Random
 
@@ -14,20 +14,24 @@ from .controllers import (
     Consume,
     Controller,
     DrinkAtBank,
+    Gather,
     MoveTo,
     PatrolController,
     Rest,
     TakeNap,
     Wait,
     Wake,
+    banks,
     freshwater,
 )
 from .health import Health
 from .inventory import Item
 from .landscape import BIOMES, CHUNK, DEFAULT_SEED, FEATURES, generate
+from .llm import LanguageController
 from .navigation import DIAGONAL, DIRECTIONS, can_step, footprint, route
 from .needs import Needs
 from .profiles import Personality, PhysicalAttributes, Profile
+from .sandbox_ai import SandboxAI
 from .vision import perceive
 from .world import WORLD, Position
 
@@ -169,6 +173,7 @@ ROSTER = [
 
 class Preview:
     permanent_death = False
+    continuous = True
 
     def __init__(
         self,
@@ -204,6 +209,31 @@ class Preview:
             )
             self.agents.append(Agent(profile, task, spawn, spawn, controller))
         self.notice = ""
+        self.ai = SandboxAI() if self.continuous else None
+        if self.continuous:
+            self._seed_food()
+
+    def _seed_food(self):
+        self.food = set()
+        rng = Random(f"food:{self.land.seed}")
+        for a in self.agents:
+            for _ in range(2):
+                for _ in range(100):
+                    p = Position(
+                        a.position.x + rng.randint(-9, 9),
+                        a.position.y + rng.randint(-9, 9),
+                    )
+                    if (
+                        self.land.walkable(p)
+                        and p not in self.positions
+                        and p not in self.food
+                    ):
+                        self.food.add(p)
+                        break
+
+    def close(self):
+        if self.ai:
+            self.ai.close()
 
     @property
     def positions(self):
@@ -256,6 +286,8 @@ class Preview:
 
     def execute(self, agent: Agent, action: Action, *, manual=False, others=None):
         """Recheck live state. Controller proposals carry no mutable agent objects."""
+        if manual and self.ai:
+            self.ai.cancel(agent)
         result = self._apply(agent, action, manual, others)
         agent.decision = result
         if manual or result.startswith("Gave "):
@@ -266,6 +298,22 @@ class Preview:
     ) -> str:
         if agent.dead:
             return "Dead"
+        if isinstance(action, Gather):
+            if (
+                agent.dead
+                or agent.health.incapacitated
+                or agent.energy.resting
+                or agent.sleep.asleep
+                or agent.progress
+                or action.position != agent.position
+                or action.position not in self.vision(agent).food
+            ):
+                return "No food within reach"
+            if agent.inventory.weight + Item.RATION.grams > agent.inventory.capacity:
+                return "Backpack full"
+            agent.inventory = agent.inventory.add(Item.RATION)
+            self.food.remove(action.position)
+            return "Gathered a ration"
         if isinstance(action, Wake):
             agent.sleep = agent.sleep.wake()
             return "Awake"
@@ -377,6 +425,8 @@ class Preview:
             agent.motion.clear()
             agent.advance_survival(self.tick, self.auto_supply)
             if self.permanent_death and not agent.health.hp:
+                if self.ai:
+                    self.ai.cancel(agent)
                 agent.dead = True
                 agent.decision = "Died"
                 agent.path.clear()
@@ -385,6 +435,10 @@ class Preview:
             interrupted = agent.health.incapacitated or bool(agent.needs.damage)
             sleeping = agent.sleep.asleep and not interrupted
             agent.sleep = agent.sleep.advance(interrupted=interrupted)
+            if self.ai and (
+                sleeping or agent.health.incapacitated or agent.energy.resting
+            ):
+                self.ai.cancel(agent)
             if sleeping:
                 agent.energy = agent.energy.sleeping_tick()
                 continue
@@ -393,10 +447,24 @@ class Preview:
             if agent.health.incapacitated or agent.energy.resting:
                 agent.energy = agent.energy.advance(0, endurance)
                 continue
-            if not agent.path:
+            live = (
+                self.ai
+                and isinstance(agent.controller, LanguageController)
+                and not agent.manual
+            )
+            if not agent.path or live:
                 obs = agent.observe(self.tick, self.minutes, vision=self.vision(agent))
-                action = agent.controller.decide(obs)
-                self.execute(agent, action, others=others)
+                if live:
+                    self.ai.step(
+                        agent,
+                        obs,
+                        lambda action, a=agent, occupied_by_others=others: self.execute(
+                            a, action, others=occupied_by_others
+                        ),
+                    )
+                else:
+                    action = agent.controller.decide(obs)
+                    self.execute(agent, action, others=others)
                 if agent.sleep.asleep or agent.energy.resting:
                     continue
             path = agent.path
@@ -443,7 +511,11 @@ class Preview:
         elif action in ("1", "2", "4"):
             self.speed = int(action)
         elif action == "reset":
+            self.close()
             self.__init__(self.land.seed, self.controller_factory)
+        elif action == "toggle-death":
+            self.permanent_death = not self.permanent_death
+            self.notice = "Permanent death " + ("on" if self.permanent_death else "off")
         elif action == "clock":
             self.minutes += 360
         elif action == "toggle-supply":
@@ -457,12 +529,23 @@ class Preview:
                 self.notice = "Unknown survivor"
                 return
             if command == "policy":
-                if value not in POLICIES:
+                if agent.dead:
+                    self.notice = "Dead"
+                    return
+                if value not in POLICIES and value != "LLM":
                     self.notice = "Unknown controller"
                     return
                 if value != agent.controller.label:
                     rng = Random(f"{self.land.seed}:{target}:{value}:{self.tick}")
-                    agent.controller = POLICIES[value](rng)
+                    self.ai.cancel(agent)
+                    if not agent.manual:
+                        while len(agent.path) > int(bool(agent.progress)):
+                            agent.path.pop()
+                    agent.controller = (
+                        LanguageController(rng, self.ai.run)
+                        if value == "LLM"
+                        else POLICIES[value](rng)
+                    )
                     agent.decision = f"{value} selected"
                 self.notice = f"{agent.name} · {value} on next decision"
             else:
@@ -475,7 +558,11 @@ class Preview:
             command, _, payload = action.partition(":")
             target, _, kind = payload.partition(",")
             agent = next((a for a in self.agents if a.profile.id == target), None)
-            if agent is None or kind not in (Item.RATION.value, Item.WATER.value):
+            if (
+                agent is None
+                or agent.dead
+                or kind not in (Item.RATION.value, Item.WATER.value)
+            ):
                 self.notice = "Invalid backpack request"
                 return
             item = Item(kind)
@@ -490,15 +577,36 @@ class Preview:
             count = agent.inventory.count(item)
             self.notice = f"{agent.name} · {item.value.title()} × {count}"
         elif action.startswith(
-            ("eat:", "drink:", "injure:", "rest:", "sleep:", "wake:")
+            (
+                "gather:",
+                "bank:",
+                "eat:",
+                "drink:",
+                "injure:",
+                "rest:",
+                "sleep:",
+                "wake:",
+            )
         ):
             command, _, target = action.partition(":")
             agent = next((a for a in self.agents if a.profile.id == target), None)
             if agent is None:
                 self.notice = "Unknown survivor"
                 return
+            if agent.dead:
+                self.notice = "Dead"
+                return
+            if command == "bank":
+                obs = agent.observe(self.tick, self.minutes, vision=self.vision(agent))
+                source = next((s for p, s in banks(obs) if p == agent.position), None)
+                if not source:
+                    self.notice = "Move to a freshwater bank first"
+                    return
+                self.execute(agent, DrinkAtBank(source), manual=True)
+                return
             if command != "injure":
                 proposals = {
+                    "gather": Gather(agent.position),
                     "wake": Wake(),
                     "sleep": TakeNap(),
                     "rest": Rest(),
@@ -507,6 +615,7 @@ class Preview:
                 }
                 self.execute(agent, proposals[command], manual=True)
                 return
+            self.ai.cancel(agent)
             before = agent.health.hp
             agent.health = agent.health.damage(25)
             agent.sleep = agent.sleep.wake()
@@ -528,14 +637,31 @@ class Preview:
                 return
             self.execute(agent, MoveTo(goal), manual=True)
 
-    def vision(self, agent: Agent):
-        return perceive(self.land, agent, self.agents, self.minutes)
+    def vision(self, agent):
+        view = perceive(self.land, agent, self.agents, self.minutes)
+        food = tuple(
+            p
+            for p in sorted(self.food, key=lambda p: (p.x, p.y))
+            if view.tile_at(p) is not None
+        )
+        return replace(view, food=food)
 
     def snapshot(self):
         agents = [
-            a.snapshot() | {"vision": self.vision(a).snapshot()} for a in self.agents
+            a.snapshot()
+            | (self.ai.status(a) if self.ai else {})
+            | {"vision": self.vision(a).snapshot()}
+            for a in self.agents
         ]
         return dict(
+            food=[asdict(p) for p in sorted(self.food, key=lambda p: (p.x, p.y))],
+            permanent_death=self.permanent_death,
+            inference=self.ai.snapshot()
+            if self.ai
+            and (
+                self.ai.history or any(a.controller.label == "LLM" for a in self.agents)
+            )
+            else None,
             world=asdict(WORLD),
             seed=self.land.seed,
             minutes=self.minutes,

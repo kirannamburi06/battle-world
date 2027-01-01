@@ -34,7 +34,7 @@ async def stream(
         await socket.close(code=1008)
         return
     if survival:
-        if survival not in ("Rules", "Random") or seed != DEFAULT_SEED or rescue:
+        if survival not in ("Rules", "Random", "LLM") or seed != DEFAULT_SEED or rescue:
             await socket.close(code=1008)
             return
         world = await asyncio.to_thread(Survival, survival)
@@ -42,20 +42,31 @@ async def stream(
         world = await asyncio.to_thread(Preview, seed)
     if rescue and seed == DEFAULT_SEED:
         world.rescue_trial()
+    clock = asyncio.get_running_loop().time
+    due = clock() + 1 / world.speed
     try:
         while True:
             await socket.send_json(world.snapshot() | world.metadata())
             try:
-                timeout = 1 / world.speed if world.running else None
+                timeout = max(0, due - clock()) if world.running else None
+                previous = (world.running, world.speed)
                 action = await asyncio.wait_for(socket.receive_text(), timeout)
-                if action.startswith("goto:"):
+                if action.startswith("goto:") or survival == "LLM":
                     await asyncio.to_thread(world.command, action)
                 else:
                     world.command(action)
+                if previous != (world.running, world.speed) or action == "reset":
+                    due = clock() + 1 / world.speed
             except TimeoutError:
-                world.advance()
+                if survival == "LLM":
+                    await asyncio.to_thread(world.advance)
+                else:
+                    world.advance()
+                due = clock() + 1 / world.speed
     except WebSocketDisconnect:
         return
+    finally:
+        world.close()
 
 
 build = Path(__file__).resolve().parents[2] / "frontend" / "dist"

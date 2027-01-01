@@ -1,11 +1,10 @@
-"""A deterministic survival challenge, shared by the UI and headless runner."""
+"""A seeded survival challenge, shared by the UI and headless runner."""
 
-from dataclasses import asdict, replace
-from random import Random
+from dataclasses import replace
 
-from .controllers import POLICIES, Gather
+from .controllers import POLICIES
 from .health import Health
-from .inventory import Item
+from .llm import LanguageController, ModelRun
 from .needs import Needs
 from .preview import Preview
 from .world import Position
@@ -15,9 +14,17 @@ DURATION = 90
 
 class Survival(Preview):
     permanent_death = True
+    continuous = False
 
     def __init__(self, policy="Rules"):
-        super().__init__(controller_factory=lambda _, rng: POLICIES[policy](rng))
+        self.model_run = ModelRun() if policy == "LLM" else None
+
+        def factory(_, rng):
+            if self.model_run:
+                return LanguageController(rng, self.model_run)
+            return POLICIES[policy](rng)
+
+        super().__init__(controller_factory=factory)
         self.policy = policy
         self.auto_supply = False
         self.running = False
@@ -34,60 +41,28 @@ class Survival(Preview):
             agent.inventory = replace(
                 agent.inventory, ration=0, water=int(agent is nova)
             )
-        self.food = set()
-        rng = Random(f"food:{self.land.seed}")
-        for a in self.agents:
-            for _ in range(2):
-                for _ in range(100):
-                    p = Position(
-                        a.position.x + rng.randint(-9, 9),
-                        a.position.y + rng.randint(-9, 9),
-                    )
-                    if (
-                        self.land.walkable(p)
-                        and p not in self.positions
-                        and p not in self.food
-                    ):
-                        self.food.add(p)
-                        break
+        self._seed_food()
         self.history = []
         self.drinks = 0
         self.harvests = 0
         self.aid = 0
 
-    def vision(self, agent):
-        view = super().vision(agent)
-        food = tuple(
-            p
-            for p in sorted(self.food, key=lambda p: (p.x, p.y))
-            if view.tile_at(p) is not None
-        )
-        return replace(view, food=food)
-
     def log(self, message):
         self.history.append(dict(tick=self.tick, message=message))
 
+    def execute(self, agent, action, *, manual=False, others=None):
+        super().execute(agent, action, manual=manual, others=others)
+        if self.model_run and self.model_run.records:
+            last = self.model_run.records[-1]
+            if last["tick"] == self.tick and last["name"] == agent.name:
+                last["outcome"] = agent.decision
+
     def _apply(self, agent, action, manual, others):
-        if isinstance(action, Gather):
-            if (
-                agent.dead
-                or agent.health.incapacitated
-                or agent.energy.resting
-                or agent.sleep.asleep
-                or agent.progress
-                or action.position != agent.position
-                or action.position not in self.vision(agent).food
-            ):
-                return "No food within reach"
-            if agent.inventory.weight + Item.RATION.grams > agent.inventory.capacity:
-                return "Backpack full"
-            agent.inventory = agent.inventory.add(Item.RATION)
-            self.food.remove(action.position)
-            self.harvests += 1
-            self.log(f"{agent.name} gathered a ration")
-            return "Gathered a ration"
         before = agent.sequence
         result = super()._apply(agent, action, manual, others)
+        if result == "Gathered a ration":
+            self.harvests += 1
+            self.log(f"{agent.name} gathered a ration")
         if agent.sequence != before:
             if agent.gesture.startswith("give-"):
                 self.aid += 1
@@ -141,16 +116,38 @@ class Survival(Preview):
     def snapshot(self):
         return super().snapshot() | dict(
             survival=self.summary(),
+            inference=self.model_run.snapshot() if self.model_run else None,
             events=self.history.copy(),
-            food=[asdict(p) for p in sorted(self.food, key=lambda p: (p.x, p.y))],
         )
 
 
 if __name__ == "__main__":
-    for policy in ("Rules", "Random"):
+    import argparse
+    import json
+
+    parser = argparse.ArgumentParser(description="Run the Last Water trial")
+    parser.add_argument("--policy", choices=("Rules", "Random", "LLM"))
+    args = parser.parse_args()
+    for policy in [args.policy] if args.policy else ("Rules", "Random"):
         sim = Survival(policy)
         while not sim.finished:
             sim.advance()
+        if sim.model_run:
+            print(
+                json.dumps(
+                    dict(
+                        summary=sim.summary(),
+                        decisions=sim.model_run.records,
+                        metrics={
+                            k: v
+                            for k, v in sim.model_run.snapshot().items()
+                            if k != "records"
+                        },
+                        events=sim.history,
+                    )
+                )
+            )
+            continue
         print(sim.summary())
         for event in sim.history:
             print(event["tick"], event["message"])
