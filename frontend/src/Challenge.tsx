@@ -1,3 +1,4 @@
+import { ModelPanel, type Inference } from "./ModelPanel";
 import { useEffect, useRef, useState } from "react";
 import {
   MountainSnow,
@@ -18,6 +19,7 @@ import { mountWorld } from "./terrain";
 import "./challenge.css";
 
 type Trial = Meta & {
+  inference?: Inference;
   tick: number;
   minutes: number;
   running: boolean;
@@ -122,7 +124,7 @@ export function Challenge({
         </div>
         <div className="status">SURVIVAL TRIAL · SEED 731</div>
         <nav>
-          {["Rules", "Random"].map((p) => (
+          {["Rules", "Random", "LLM"].map((p) => (
             <a
               key={p}
               aria-current={p === policy ? "page" : undefined}
@@ -168,6 +170,13 @@ export function Challenge({
                     : "Start trial"}
             </button>
           </div>
+          {policy === "LLM" && (
+            <div className="modelHint">
+              {frame?.running
+                ? "Running local decisions · Each tick can take up to 15 seconds."
+                : "Local LLM · Select a survivor to inspect its latest decision below the map."}
+            </div>
+          )}
           <div className="map">
             <div className="layer">
               <div ref={host} className="land" />
@@ -236,6 +245,13 @@ export function Challenge({
               ))}
             </fieldset>
           </div>
+          {frame?.inference && (
+            <ModelPanel
+              data={frame.inference}
+              running={frame.running}
+              focus={frame.agents[focus].name}
+            />
+          )}
           {summary && (
             <div className="metrics">
               <span>

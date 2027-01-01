@@ -40,6 +40,7 @@
   text-transform: uppercase;
 }
 .inspector select,
+.fieldActions button,
 .assist button {
   background: #233633;
   color: #adf8e7;
@@ -102,4 +103,17 @@
 }
 .gear {
   color: #a4b5b4;
+}
+.fieldActions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.fieldActions span {
+  margin-right: auto;
+}
+.modelPanel {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }

@@ -40,9 +40,11 @@ export function mountWorld(
   scene.add(sun, sun.target, ambient);
   const { land, flames, box, rock } = buildIsland(atlas, scene);
 
-  // Challenge food lives in the simulation. Reuse meshes across pickups and resets.
+  // Finite food lives in the simulation. Reuse meshes across pickups and resets.
   const supplies: T.Group[] = [];
+  let caches: Position[] = [];
   function updateSupplies(points: Position[]) {
+    caches = points;
     while (supplies.length < points.length) {
       const crate = new T.Group();
       function part(
@@ -83,6 +85,10 @@ export function mountWorld(
   let pinned: Position | undefined;
   function refreshFog() {
     const a = limited ? latest[selected] : undefined;
+    supplies.forEach((crate, i) => {
+      crate.visible =
+        !!caches[i] && (!limited || (!!a && inSight(a, caches[i])));
+    });
     shroud.update(a);
     scene.background = limited ? night : sky;
     sun.castShadow = !limited;

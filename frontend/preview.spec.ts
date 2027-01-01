@@ -556,3 +556,49 @@ test("Last Water runs autonomously, reports results and resets", async ({
   ).toBeLessThanOrEqual(390);
   expect(errors).toEqual([]);
 });
+test("LLM trial reports its decisions, including fallback, and resets", async ({
+  page,
+}) => {
+  await page.goto("http://127.0.0.1:8000/?survival=LLM");
+  const panel = page.getByRole("region", { name: "Model decisions" });
+  await expect(panel).toBeVisible({ timeout: 15000 });
+  await page.getByTitle("Step one minute").click();
+  await expect(page.locator(".live")).toContainText("1 / 90", {
+    timeout: 30000,
+  });
+  await expect(panel.locator(".modelChoice")).toContainText("Nova");
+  await panel.locator("summary").click();
+  await expect(panel.locator(".modelRows p")).toHaveCount(5);
+  await page.locator(".crew").nth(2).click();
+  await expect(panel.locator(".modelChoice")).toContainText("Echo");
+  await page.screenshot({ path: "test-results/llm.png", fullPage: true });
+  await page.getByTitle("Restart trial").click();
+  await expect(panel.locator(".modelRows p")).toHaveCount(0);
+});
+test("continuous sandbox supports mixed controllers and optional death", async ({
+  page,
+}) => {
+  await page.goto("http://127.0.0.1:8000/");
+  const controller = page.locator(".inspector select");
+  await expect(controller).toBeEnabled({ timeout: 15000 });
+  await controller.selectOption("LLM");
+  await expect(page.locator(".modelChoice")).toContainText("Atlas", {
+    timeout: 20000,
+  });
+  await page.getByTitle("Pause", { exact: true }).click();
+  await page.locator(".row").nth(1).click();
+  await expect(controller).toHaveValue("Patrol");
+  await controller.selectOption("Rules");
+  await expect(controller).toHaveValue("Rules");
+  await page.locator(".row").first().click();
+  await expect(controller).toHaveValue("LLM");
+  await page.getByRole("button", { name: /Permanent death/ }).click();
+  await page.screenshot({ path: "test-results/sandbox.png", fullPage: true });
+  for (let i = 0; i < 4; i++)
+    await page.getByRole("button", { name: /Test injury/ }).click();
+  await page.getByTitle("Advance one tick and pause").click();
+  await expect(page.locator(".decision")).toContainText("Dead");
+  await page.getByTitle("Restart preview").click();
+  await expect(controller).toHaveValue("Patrol");
+  await expect(page.locator(".modelPanel")).toHaveCount(0);
+});

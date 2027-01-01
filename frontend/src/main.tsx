@@ -1,3 +1,4 @@
+import { ModelPanel, type Inference } from "./ModelPanel";
 import { Challenge } from "./Challenge";
 import { inSight } from "./fog";
 import { Inspector } from "./Inspector";
@@ -38,6 +39,9 @@ import { mountWorld } from "./terrain";
 import "./style.css";
 
 export type Agent = {
+  dead: boolean;
+  thinking: string;
+  goal: string;
   policy: string;
   decision: string;
   gesture: string;
@@ -69,6 +73,8 @@ import type { Grid, Position } from "./coordinates";
 import { Atlas, type Meta } from "./island";
 import { toScene } from "./coordinates";
 type Frame = Meta & {
+  permanent_death: boolean;
+  inference: Inference | null;
   auto_supply: boolean;
   minutes: number;
   notice: string;
@@ -133,7 +139,7 @@ const trial = new URLSearchParams(location.search).get("rescue") === "1";
 function App() {
   const [seed, setSeed] = useState(731);
   const mode = new URLSearchParams(location.search).get("survival");
-  if (mode === "Rules" || mode === "Random")
+  if (mode === "Rules" || mode === "Random" || mode === "LLM")
     return <Challenge policy={mode} colors={colors} />;
   return <Session key={seed} seed={seed} regenerate={setSeed} />;
 }
@@ -499,6 +505,7 @@ function Session({
                 >
                   <strong>
                     {a.name}
+                    {a.thinking && " · " + a.thinking}
                     {a.sleep.asleep
                       ? " · Zzz"
                       : a.energy.resting &&
@@ -546,6 +553,7 @@ function Session({
                     <span
                       key={a.id}
                       className="dot"
+                      hidden={a.dead}
                       style={{
                         left: a.x / 5.12 + "%",
                         top: a.y / 5.12 + "%",
@@ -773,9 +781,26 @@ function Session({
                 : ""}
             </div>
           )}
-          {focused && <Inspector agent={focused} online={online} send={send} />}
           {focused && (
-            <Backpack survivor={focused} online={online} send={send} />
+            <Inspector
+              agent={focused}
+              online={online && !focused.dead}
+              send={send}
+            />
+          )}
+          {frame?.inference && focused && !fogMode && (
+            <ModelPanel
+              data={frame.inference}
+              running={frame.running}
+              focus={focused.name}
+            />
+          )}
+          {focused && (
+            <Backpack
+              survivor={focused}
+              online={online && !focused.dead}
+              send={send}
+            />
           )}{" "}
           {focused && (
             <SkillPanel name={focused.name} skills={focused.skills} />
@@ -796,7 +821,10 @@ function Session({
         </section>
         <aside>
           <h2>
-            <Users /> SURVIVORS <small>{frame?.agents.length ?? 0} / 6</small>
+            <Users /> SURVIVORS{" "}
+            <small>
+              {frame?.agents.filter((a) => !a.dead).length ?? 0} / 6
+            </small>
           </h2>
           {frame && (
             <button
@@ -809,6 +837,17 @@ function Session({
             >
               Auto supplies · all survivors{" "}
               <b>{frame.auto_supply ? "ON" : "OFF"}</b>
+            </button>
+          )}
+          {frame && (
+            <button
+              className="supply"
+              aria-pressed={frame.permanent_death}
+              disabled={!online}
+              onClick={() => send("toggle-death")}
+              title="At zero HP a survivor dies until reset. Turning this off keeps existing deaths."
+            >
+              Permanent death <b>{frame.permanent_death ? "ON" : "OFF"}</b>
             </button>
           )}
           {frame?.agents.map((a, i) => (
@@ -833,7 +872,7 @@ function Session({
                     </div>
                   ) : (
                     <>
-                      <div>{a.task}</div>
+                      <div>{a.thinking || a.goal || a.task}</div>
                       {(!a.inventory.items.ration.count ||
                         !a.inventory.items.water.count) && (
                         <div className="needWarning">
@@ -918,7 +957,7 @@ function Session({
                   </>
                 )}
               </button>
-              {selected === i && (
+              {selected === i && !a.dead && (
                 <>
                   <div className="needs">
                     <div data-need="energy" data-high={a.energy.speed === 0.5}>

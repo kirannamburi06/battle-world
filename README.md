@@ -34,10 +34,108 @@ summaries and event histories without a browser.
 
 **Scope.** The challenge disables player interventions and automatic
 supplies. At zero HP death is permanent until reset. The ordinary sandbox
-keeps its injury and recovery rules. Rules can seek visible river and lake
+keeps its injury and recovery rules by default. Rules can seek visible river and lake
 banks when bottled water runs out. The MVP treats freshwater as safe and
-unlimited. Disease, water treatment, LLM control and multi-seed evaluation
+unlimited. Disease, water treatment and multi-seed evaluation
 remain planned.
+
+## Continuous sandbox
+
+Open the [sandbox](http://127.0.0.1:8000/), select Atlas and set **Inspector → Controller**
+to **LLM**. Use the [Windows setup](#windows-x64-setup) for local inference.
+Try Rules on Nova and leave the other four on Patrol. Turn **Auto supplies**
+off to let controllers handle consumption. **Gather ration** works on a
+crate and **Drink at bank** works beside visible freshwater. **Permanent
+death** is off by default. Deaths persist until restart even if switched off.
+
+One worker serves sandbox model requests across tabs. Queued survivors wait
+their turn while other survivors continue moving. Time and needs advance
+during inference. Pausing freezes simulation time. A reply can finish in
+the background and is reviewed on the next simulation step. The arrow in
+the model history connects the request tick to the review tick. Manual orders
+and controller changes can supersede a pending request. In-flight calls
+still count toward the budget. The panel is hidden in fog mode.
+
+A model can choose a destination and purpose together. The engine handles
+travel and attempts the pickup, drink or transfer on the next eligible tick
+after arrival. Changed needs, lost targets or new distress can interrupt a
+plan. Restart resets the request budget. Use Last Water for comparisons
+because faster machines can complete more decisions per sandbox minute.
+
+## Local LLM trial
+
+Open [Last Water · LLM](http://127.0.0.1:8000/?survival=LLM) after starting
+the app and the local model. Press **Step one minute** first. Select a
+survivor and scroll below the map to inspect the choice, model explanation,
+engine result and latency. **Recent decisions** shows up to 60 entries.
+Generation adds wall-clock time. A turn with multiple decisions can take
+up to 15 seconds by default. Model explanations may be inaccurate.
+
+### Example of a complete local run
+
+[Seed 731 decision trace](docs/llm-seed-731.json) records a 90-tick Qwen
+trial with `BW_LLM_CALLS=120` and the default timeout. All 108 decisions
+were schema-valid model choices with zero Rules fallbacks. The engine
+rejected four movement requests because no route was available. The run
+used 33,898 reported tokens and about 271 seconds of decision time.
+Five survivors remained alive with 328 combined HP. They drank 49 times
+and collected no rations. Nova headed toward Atlas on tick 1, changed
+her destination at tick 6 and never handed over the water. This is one
+observed trial, not an estimate of average performance.
+
+### Windows x64 setup
+
+1. Complete the [app setup](#phase-08-preview). Keep the app on port 8000.
+2. In a separate PowerShell window at the project root, run
+   `.\.venv\Scripts\python.exe local_model.py --install` once. This downloads
+   about 519 MB, verifies SHA-256 digests and starts the server on
+   127.0.0.1 port 8097. Keep the window open while playing. Ctrl+C stops it.
+3. On later runs use **Start Local Model.cmd** and **Start Battle World.cmd**.
+   The local model is optional. Rules and Random never request inference.
+
+The helper pins [Qwen2.5 0.5B Instruct Q4_K_M](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF)
+and [llama.cpp b13852](https://github.com/ggml-org/llama.cpp/releases/tag/b13852).
+Files stay under the ignored `.venv/local-llm` directory. Recreating the
+environment removes them. Use a trusted local machine. The default local
+model endpoint has no authentication. Set the optional key in both processes
+before starting them if authentication is needed.
+
+### Server configuration
+
+The adapter accepts local HTTP Chat Completions endpoints supporting a strict
+JSON schema and a non-streaming response. Configure the app process before
+launch. Use a numeric loopback address with an explicit port. Remote URLs
+and redirects are disabled. The included setup uses local compute only.
+
+| Environment variable | Default | Purpose |
+| --- | --- | --- |
+| `BW_LLM_URL` | `http://127.0.0.1:8097/v1/chat/completions` | Local endpoint |
+| `BW_LLM_MODEL` | `qwen2.5-0.5b` | Model name or alias |
+| `BW_LLM_KEY` | unset | Optional server-only bearer token |
+| `BW_LLM_CALLS` | 30 | Requests shared by six survivors per run, 0–120 |
+| `BW_LLM_TIMEOUT` | 15 | Trial tick or sandbox request deadline in seconds, 0.1–15 |
+
+A controller receives its survivor’s state, visible contacts and a compact
+menu of permitted choices. No global map, event history or other agents’
+inventories enter the prompt. A* checks routes at execution. Each request
+is capped at 4,000 serialized input bytes and 72 output tokens with a
+seven-second request timeout and no retries. Invalid choices, service errors
+and exhausted budgets trigger a labeled Rules fallback. Two consecutive
+failures stop requests until reset. Restarting creates a fresh budget.
+A valid model choice is distinct from successful execution.
+
+### Capture a run
+
+With the model server running, use PowerShell from the repository root.
+
+```powershell
+uv run python -m battle_world.demo --policy LLM | Set-Content -Encoding utf8 .venv/trial.json
+```
+
+The report includes the outcome, events and every decision with its source.
+Reported token totals exclude requests with missing usage. Always report how
+many decisions used Rules, especially when comparing controllers. Timeouts,
+model sampling and hardware can affect outcomes even on the same seed.
 
 ## Development
 
@@ -440,12 +538,13 @@ Routing and decision rules are unchanged.
 ## Phases 2.12–2.17 · Decisions, personality and assistance
 
 Select a survivor and scroll to **Inspector**. The controller dropdown sets
-the next autonomous decision. A current route finishes first. The inspector
+the next autonomous decision. Manual routes finish first. Autonomous routes yield after any partial step. The inspector
 shows activity, the last decision, needs, backpack contents and ten traits.
 Reset returns the standard preview to Patrol and initial supplies.
 
 | Controller | How a survivor decides |
 | --- | --- |
+| LLM | Choose from local actions with the configured model and fall back to Rules if needed. |
 | Patrol | Explore near home, wait or sleep based on current conditions. |
 | Random | Sample local moves, waiting, personal care and adjacent aid with a seeded generator. |
 | Rules | Address personal needs, consider approaching or helping a fallen survivor, then rest or patrol. |

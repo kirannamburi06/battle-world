@@ -11,15 +11,18 @@ export function Inspector({
   online: boolean;
   send: (s: string) => void;
 }) {
-  const current = a.health.incapacitated
-    ? "Incapacitated"
-    : a.sleep.asleep
-      ? "Sleeping"
-      : a.energy.resting
-        ? "Resting"
-        : a.destination
-          ? "Walking"
-          : "Idle";
+  const current = a.dead
+    ? "Dead"
+    : a.thinking ||
+      (a.health.incapacitated
+        ? "Incapacitated"
+        : a.sleep.asleep
+          ? "Sleeping"
+          : a.energy.resting
+            ? "Resting"
+            : a.destination
+              ? "Walking"
+              : "Idle");
   return (
     <section className="inspector" aria-label={a.name + " inspector"}>
       <header>
@@ -34,7 +37,7 @@ export function Inspector({
             value={a.policy}
             onChange={(e) => send("policy:" + a.id + "," + e.target.value)}
           >
-            {["Patrol", "Random", "Rules"].map((name) => (
+            {["Patrol", "Random", "Rules", "LLM"].map((name) => (
               <option key={name}>{name}</option>
             ))}
           </select>
@@ -42,6 +45,7 @@ export function Inspector({
       </header>
       <div className="decision">
         <b>{current}</b>
+        {a.goal && <span>Objective · {a.goal}</span>}
         <span>Last decision · {a.decision}</span>
       </div>
       <div className="vitals">
@@ -61,6 +65,23 @@ export function Inspector({
         Equipped · Backpack / {a.inventory.items.ration.count} rations ·{" "}
         {a.inventory.items.water.count} water
       </div>
+      {!a.dead && (
+        <div className="fieldActions">
+          <span>At current tile</span>
+          <button
+            disabled={!online || a.health.incapacitated}
+            onClick={() => send("gather:" + a.id)}
+          >
+            Gather ration
+          </button>
+          <button
+            disabled={!online || a.health.incapacitated}
+            onClick={() => send("bank:" + a.id)}
+          >
+            Drink at bank
+          </button>
+        </div>
+      )}
       {a.vision.distress.map((c) => (
         <div className="assist" key={c.id}>
           <HeartHandshake size={16} />
@@ -97,11 +118,13 @@ export function Inspector({
       </details>
       <footer>
         <span>
-          {a.policy === "Rules"
-            ? "Prioritizes needs and weighs rescue costs"
-            : a.policy === "Random"
-              ? "Samples local actions"
-              : "Explores near home"}
+          {a.policy === "LLM"
+            ? "Chooses from visible actions using the local model"
+            : a.policy === "Rules"
+              ? "Prioritizes needs and weighs rescue costs"
+              : a.policy === "Random"
+                ? "Samples local actions"
+                : "Explores near home"}
           . Changes apply at the next decision.
         </span>
         <a href="/?rescue=1" target="_blank" rel="noreferrer">

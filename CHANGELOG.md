@@ -8,6 +8,29 @@ The dates below are implementation dates from Git history.
 
 ## Unreleased
 
+### MVP 2 · Continuous sandbox
+
+- Mix LLM, Rules, Random and Patrol in one world. Keep time moving while
+  a single background worker serves sandbox model requests.
+- Share finite food caches and bank drinking with Last Water. Add manual
+  gathering, drinking and optional permanent death. Hide unseen crates in fog.
+- Carry a model's objective through travel and pickup, drinking or aid.
+  Recheck delayed choices, interrupt obsolete plans and respect manual control.
+- Show per-survivor queue status, goals and decision history. Record when
+  a proposal was requested, reviewed and completed or interrupted.
+- Keep Last Water synchronized for comparisons. Cover delayed replies,
+  cancellation, resource use and mixed controllers in automated tests.
+
+### MVP 2 · Local LLM decisions
+
+- Add a local model option to Last Water and the headless runner. Each agent
+  can choose from actions based on its own observation. The engine validates
+  proposals again before changing the world.
+- Show per-agent decisions, short explanations, engine outcomes, timing,
+  reported tokens and Rules fallbacks. Record the full trace in headless JSON.
+- Add bounded requests, failure handling, an optional Windows model launcher
+  and tests that run independently of model availability.
+
 ### MVP 1 · Last Water
 
 - Add a 90-tick survival trial on seed 731 with matching Rules and Random
