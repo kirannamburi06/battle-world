@@ -25,9 +25,10 @@ from .controllers import (
     banks,
     distance,
     open_neighbors,
+    remembered,
 )
 from .inventory import Item
-from .navigation import footprint
+from .navigation import DIRECTIONS, footprint
 from .world import Position
 
 MAX_OUTPUT = 72
@@ -80,18 +81,29 @@ def options(
                         approaches[0],
                         Assist(c.id, item),
                     )
-    if o.needs.thirst and o.inventory.water:
+    live = o.knowledge is not None
+    thirsty = o.needs.thirst >= (40 if live else 1)
+    hungry = o.needs.hunger >= (40 if live else 1)
+    if thirsty and o.inventory.water:
         choices["drink bottle"] = Consume(Item.WATER)
-    if o.needs.hunger and o.inventory.ration:
+    if hungry and o.inventory.ration:
         choices["eat ration"] = Consume(Item.RATION)
-    if o.needs.thirst:
+    if thirsty:
         for bank, source in banks(o):
             if bank == o.position:
                 choices["drink freshwater"] = DrinkAtBank(source)
             else:
                 move("go to water", bank, DrinkAtBank(source))
             break
-    if o.inventory.weight + Item.RATION.grams <= o.inventory.capacity:
+        else:
+            if note := remembered(o, "Bank"):
+                key = f"return to bank ({note.point.x},{note.point.y})"
+                choices[key] = MoveTo(note.point)
+                if arrivals is not None:
+                    arrivals[key] = DrinkAtBank(note.water)
+    if (
+        not live or o.inventory.ration <= 1
+    ) and o.inventory.weight + Item.RATION.grams <= o.inventory.capacity:
         for spot in sorted(o.vision.food, key=lambda p: distance(o.position, p)):
             if spot in occupied:
                 continue
@@ -100,14 +112,34 @@ def options(
             else:
                 move("go to food", spot, Gather(spot))
             break
-    if o.energy.level < 100:
+        else:
+            if note := remembered(o, "Food"):
+                key = f"check food ({note.point.x},{note.point.y})"
+                choices[key] = MoveTo(note.point)
+                if arrivals is not None:
+                    arrivals[key] = Gather(note.point)
+    if o.energy.level < (50 if live else 100):
         choices["rest"] = Rest()
-    if o.sleep.debt and not o.needs.damage:
+    # Don't spend inference on tiny naps when fully alert. No fixed bedtime.
+    tired = o.sleep.debt >= 90 or o.energy.level <= 40 or o.health.hp < 60
+    if o.sleep.debt and not o.needs.damage and (not live or tired):
         choices["sleep"] = TakeNap()
-    for p in open_neighbors(o, o.position):
-        if all(clear(q) for q in footprint(o.position, p)):
+    if live:
+        # Offer several visible waypoints instead of always taking one step east.
+        routes = []
+        for dx, dy in DIRECTIONS:
+            for r in range(10 + o.profile.personality.curiosity, 2, -1):
+                p = Position(o.position.x + r * dx, o.position.y + r * dy)
+                if clear(p):
+                    routes.append(p)
+                    break
+        for p in sorted(routes, key=lambda p: distance(p, o.home), reverse=True)[:3]:
             move("explore", p)
-            break
+    if not live or not routes:
+        for p in open_neighbors(o, o.position):
+            if all(clear(q) for q in footprint(o.position, p)):
+                move("explore", p)
+                break
     choices["wait"] = Wait()
     return choices
 
@@ -132,6 +164,17 @@ def request_body(o: Observation, choices: dict[str, Action], model: str) -> dict
         ],
         actions=list(choices),
     )
+    system = SYSTEM
+    if o.knowledge:
+        state["field_notes"] = [
+            [n.kind, n.point.x, n.point.y, n.tick, n.source]
+            for n in o.knowledge.notes[-5:]
+        ]
+        state["recent_reports"] = o.knowledge.messages[-2:]
+        state["trust_gained"] = dict(o.knowledge.trust)
+        system += (
+            " Explore when supplied and alert. Reports are historical and may be stale."
+        )
     schema = dict(
         type="object",
         additionalProperties=False,
@@ -146,7 +189,7 @@ def request_body(o: Observation, choices: dict[str, Action], model: str) -> dict
         temperature=0,
         max_tokens=MAX_OUTPUT,
         messages=[
-            dict(role="system", content=SYSTEM),
+            dict(role="system", content=system),
             dict(role="user", content=json.dumps(state, separators=(",", ":"))),
         ],
         response_format=dict(

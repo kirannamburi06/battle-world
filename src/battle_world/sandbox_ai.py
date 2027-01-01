@@ -13,6 +13,7 @@ from .controllers import (
     Observation,
     RuleController,
     freshwater,
+    remembered,
 )
 from .inventory import Item
 from .llm import ModelRun, options
@@ -57,10 +58,15 @@ class Objective:
         if isinstance(action, Gather):
             return (
                 goal in now.vision.food
-                and now.inventory.weight + Item.RATION.grams <= now.inventory.capacity
-            )
+                or (note := remembered(now, "Food")) is not None
+                and note.point == goal
+            ) and now.inventory.weight + Item.RATION.grams <= now.inventory.capacity
         if isinstance(action, DrinkAtBank):
-            return now.needs.thirst > 0 and freshwater(now.vision, action.source)
+            return now.needs.thirst > 0 and (
+                freshwater(now.vision, action.source)
+                or (note := remembered(now, "Bank")) is not None
+                and note.point == goal
+            )
         if isinstance(action, Assist):
             return now.inventory.count(action.item) and any(
                 c.id == action.target and action.item in c.requests
@@ -109,7 +115,19 @@ class SandboxAI:
                 if future.running()
                 else "Queued"
             )
-        return dict(thinking=state, goal=goal.choice if goal else "")
+        fallback = ""
+        if (
+            agent.controller.label == "LLM"
+            and not agent.manual
+            and not job
+            and not goal
+        ):
+            row = next(
+                (r for r in reversed(self.history) if r["name"] == agent.name), None
+            )
+            if row and row["source"] == "Rules fallback":
+                fallback = row["reason"]
+        return dict(thinking=state, goal=goal.choice if goal else "", fallback=fallback)
 
     def snapshot(self):
         return self.run.snapshot() | dict(

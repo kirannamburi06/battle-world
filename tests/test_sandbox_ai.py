@@ -21,6 +21,9 @@ def sandbox(prefix="go to food", gate=None, calls=5):
         return dict(choices=[dict(finish_reason="stop", message=dict(content=content))])
 
     w = Preview()
+    if prefix == "go to food":
+        for _ in range(6):
+            w.command("unpack:BW-001,ration")
     w.ai.run = ModelRun(Settings(calls=calls), transport)
     w.command("policy:BW-001,LLM")
     return w
@@ -69,10 +72,10 @@ def test_one_choice_carries_through_to_pickup():
         w.advance()
         if atlas.decision == "Gathered a ration":
             break
-    assert len(w.food) == 11 and atlas.inventory.ration == 8
+    assert len(w.food) == 11 and atlas.inventory.ration == 2
     assert not w.ai.goals and w.ai.run.calls == 1
     w.command("gather:BW-001")
-    assert atlas.inventory.ration == 8
+    assert atlas.inventory.ration == 2
 
 
 @pytest.mark.parametrize("change", ["food", "urgent", "inventory"])

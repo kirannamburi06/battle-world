@@ -39,7 +39,7 @@ async def stream(
             return
         world = await asyncio.to_thread(Survival, survival)
     else:
-        world = await asyncio.to_thread(Preview, seed)
+        world = await asyncio.to_thread(Preview, seed, relaxed=not rescue)
     if rescue and seed == DEFAULT_SEED:
         world.rescue_trial()
     clock = asyncio.get_running_loop().time
