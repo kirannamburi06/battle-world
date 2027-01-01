@@ -45,6 +45,9 @@ export function Inspector({
       </header>
       <div className="decision">
         <b>{current}</b>
+        {a.fallback && (
+          <strong className="needWarning">Rules fallback · {a.fallback}</strong>
+        )}
         {a.goal && <span>Objective · {a.goal}</span>}
         <span>Last decision · {a.decision}</span>
       </div>
@@ -102,6 +105,44 @@ export function Inspector({
           ))}
         </div>
       ))}
+      {a.journal && (
+        <details className="journal">
+          <summary>
+            Field journal · {a.journal.notes.length} locations ·{" "}
+            {a.journal.messages.length} messages
+          </summary>
+          <div className="journalBody">
+            <div>
+              <b>Remembered locations</b>
+              {a.journal.notes.length === 0 && <p>No observations yet.</p>}
+              {a.journal.notes.map((n) => (
+                <p key={n.kind + n.point.x + "," + n.point.y}>
+                  {n.kind} · {n.point.x}, {n.point.y} · T{n.tick} · {n.source}
+                </p>
+              ))}
+            </div>
+            <div>
+              <b>Nearby messages</b>
+              {a.journal.messages.length === 0 && <p>No reports yet.</p>}
+              {a.journal.messages
+                .slice()
+                .reverse()
+                .map((m, i) => (
+                  <p key={i}>{m}</p>
+                ))}
+              <b>Trust gained from aid</b>
+              {Object.entries(a.journal.trust).map(([who, n]) => (
+                <p key={who}>
+                  {who} +{n}
+                </p>
+              ))}
+              {!Object.keys(a.journal.trust).length && (
+                <p>No aid received yet.</p>
+              )}
+            </div>
+          </div>
+        </details>
+      )}
       <details>
         <summary>Personality · 10 traits</summary>
         <div className="traits">

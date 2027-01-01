@@ -8,6 +8,19 @@ The dates below are implementation dates from Git history.
 
 ## Unreleased
 
+### MVP 3 · Memory, communication and exploration
+
+- Give each sandbox survivor a bounded field journal with observation times,
+  sources, nearby requests for aid, resource reports and trust gained from aid.
+- Let Rules and LLM survivors revisit remembered resources. Correct stale
+  food reports when the site becomes visible. Keep Last Water unchanged.
+- Start the browser sandbox with half-speed hunger and thirst. Add a pace
+  toggle, longer LLM scouting routes and fewer premature supply and nap choices.
+- Show Rules fallback separately from the selected controller. Restore
+  controller selections after a socket reconnect in the same tab.
+- Add tests for expiry, sharing boundaries, hidden changes, aid, exploration,
+  fallback and reconnects.
+
 ### MVP 2 · Continuous sandbox
 
 - Mix LLM, Rules, Random and Patrol in one world. Keep time moving while

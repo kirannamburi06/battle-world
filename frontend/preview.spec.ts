@@ -20,6 +20,10 @@ test("live preview controls", async ({ page }) => {
   });
   await expect(page.locator("output")).toHaveText(/^X 256 · Y [0-9]+$/);
   const pinned = await page.locator("output").innerText();
+  const pace = page.getByRole("button", { name: /Hunger & thirst/ });
+  await expect(pace).toContainText("½ SPEED");
+  await pace.click();
+  await expect(pace).toContainText("NORMAL");
   const tick = Number(
     (await page.locator(".live").innerText()).split(" ").pop(),
   );
@@ -487,7 +491,7 @@ test("rescue trial links perception, policy, aid and recovery", async ({
   await expect(panel).toBeVisible({ timeout: 15000 });
   await expect(panel).toContainText("Atlas needs help");
   await expect(panel.locator("select")).toHaveValue("Rules");
-  await panel.locator("summary").click();
+  await panel.getByText(/Personality · 10 traits/).click();
   await expect(panel.locator(".traits div")).toHaveCount(10);
   const step = page.getByTitle("Advance one tick and pause");
   await step.click();
@@ -499,6 +503,8 @@ test("rescue trial links perception, policy, aid and recovery", async ({
   await page.locator(".row").first().click();
   await expect(page.locator(".inspector")).toContainText("Thirst 50%");
   await expect(page.locator(".inspector")).toContainText("Health 8%");
+  await page.locator(".journal summary").click();
+  await expect(page.locator(".journalBody")).toContainText("Nova +1");
   for (let i = 2; i <= 8; i++) {
     await step.click();
     await expect(page.locator(".live")).toContainText("TICK " + i);
@@ -592,6 +598,8 @@ test("continuous sandbox supports mixed controllers and optional death", async (
   await expect(controller).toHaveValue("Rules");
   await page.locator(".row").first().click();
   await expect(controller).toHaveValue("LLM");
+  await page.locator(".journal summary").click();
+  await expect(page.locator(".journalBody")).toContainText("Food");
   await page.getByRole("button", { name: /Permanent death/ }).click();
   await page.screenshot({ path: "test-results/sandbox.png", fullPage: true });
   for (let i = 0; i < 4; i++)
@@ -601,4 +609,31 @@ test("continuous sandbox supports mixed controllers and optional death", async (
   await page.getByTitle("Restart preview").click();
   await expect(controller).toHaveValue("Patrol");
   await expect(page.locator(".modelPanel")).toHaveCount(0);
+});
+test("six LLM selections survive a sandbox reconnect", async ({ page }) => {
+  await page.addInitScript(() => {
+    const Original = window.WebSocket;
+    window.WebSocket = class extends Original {
+      constructor(url: string | URL, protocols?: string | string[]) {
+        super(url, protocols);
+        window.addEventListener("disconnect-test", () => this.close(), {
+          once: true,
+        });
+      }
+    };
+  });
+  await page.goto("http://127.0.0.1:8000");
+  await page.getByTitle("Pause", { exact: true }).click();
+  const rows = page.locator(".row");
+  for (let i = 0; i < 6; i++) {
+    await rows.nth(i).click();
+    await page.locator(".inspector select").selectOption("LLM");
+    await expect(rows.nth(i)).toContainText("LLM ·");
+  }
+  await page.evaluate(() => window.dispatchEvent(new Event("disconnect-test")));
+  await expect(page.locator(".status")).toContainText("CONNECTING");
+  await expect(page.locator(".status")).toContainText("CONNECTED", {
+    timeout: 15000,
+  });
+  for (let i = 0; i < 6; i++) await expect(rows.nth(i)).toContainText("LLM ·");
 });

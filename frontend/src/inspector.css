@@ -117,3 +117,21 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.journalBody {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 14px;
+  max-height: 240px;
+  overflow: auto;
+  line-height: 1.6;
+  padding: 12px 0;
+}
+.journalBody b {
+  color: #93e6d8;
+}
+.journalBody p {
+  margin: 6px 0;
+}
+.journal summary {
+  cursor: pointer;
+}

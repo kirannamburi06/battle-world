@@ -62,6 +62,38 @@ after arrival. Changed needs, lost targets or new distress can interrupt a
 plan. Restart resets the request budget. Use Last Water for comparisons
 because faster machines can complete more decisions per sandbox minute.
 
+### Memory and communication
+
+Open **Inspector → Field journal** in the sandbox. Each survivor remembers
+up to 16 locations and eight messages for up to 240 ticks. Notes mark the
+tick and original observer. A survivor records freshwater when standing on
+a bank and food when in sight. An emptied crate stays in another survivor's
+memory until observed, corrected by a report or forgotten.
+
+A visible survivor within eight tiles can share a first-hand location.
+Reports retain their observation tick and cannot be forwarded again.
+Fallen survivors signal urgent needs. Receiving aid increases the recipient's
+trust in the helper by one, up to five points. Rules uses this bonus when
+weighing future assistance. The local model gets a short summary, including
+the five most recent notes and two recent messages. These are structured
+signals. Try the [rescue example](http://127.0.0.1:8000/?rescue=1), step
+once and inspect Atlas's journal to see his trust in Nova.
+
+The browser sandbox starts with **Hunger & thirst** at half speed.
+Hunger increases every eight ticks and thirst every four. Select **Normal**
+to reproduce the earlier survival examples below. Energy costs are unchanged.
+Sandbox model choices include up to three scouting destinations. Eating
+and drinking become options at 40% need, collecting food at one ration
+or less, and naps after 90 minutes of sleep debt or earlier with fatigue
+or injury. These are tuning choices for the sandbox.
+
+A Rules fallback keeps the LLM selection and shows the reason in the
+Inspector. The default 30 model requests are shared across the world.
+Reconnecting a socket starts a fresh world and restores your explicit
+controller selections in the same page. Reloading, generating a new seed
+or restarting clears the selections. Field journals live only in that world.
+Last Water keeps its original pace and has no journal.
+
 ## Local LLM trial
 
 Open [Last Water · LLM](http://127.0.0.1:8000/?survival=LLM) after starting
@@ -345,6 +377,8 @@ Select a survivor to see **Hunger** and **Thirst**. Both start at 0%.
 Higher values mean greater need. One tick represents one simulated minute.
 Pausing stops both meters. The +6h lighting control does not simulate ticks.
 
+The following timings assume **Normal** hunger and thirst from tick zero.
+
 | Need | Increase | Warning | Damage at 100% | Manual aid |
 | --- | --- | --- | --- | --- |
 | Hunger | 1 point every 4 ticks | 80% | 1 HP per tick | Eat |
@@ -423,7 +457,7 @@ The **Sleepy** meter shows accumulated sleep debt as a percentage of 18 hours.
   sleeps. At 18 hours the meter stops rising. The controller still chooses
   when to sleep. A +6h lighting change affects darkness without simulating
   six hours of debt or recovery.
-- To isolate sleep behavior on seed 731, pause at the start and add 11
+- To isolate sleep behavior on seed 731 at **Normal** pace, pause at the start and add 11
   extra bottles to each backpack for a full day of supplies. Leave
   automatic supplies on and patrols uninterrupted. At 22:00 on day one only Orion and Sage are awake.
   At midnight Atlas is awake and can see Echo and Raven sleeping. These outcomes can change with
@@ -454,7 +488,7 @@ can carry 12 kg. The simulation uses integer grams for all weight checks.
 Try adding 17 bottles to Nova's starting pack. At 11.75 kg she has room for
 one more ration. An eighteenth extra bottle would exceed her 12 kg limit.
 
-On default Patrol with automatic supplies enabled, survivors drink at
+On Patrol with **Normal** pace and automatic supplies enabled, survivors drink at
 ticks 160, 260 and 360. The third drink uses the last bottle at 14:00.
 Dehydration costs 2 HP per tick starting at tick 500 (16:20). Use the
 backpack **+** control to replenish water during longer experiments.

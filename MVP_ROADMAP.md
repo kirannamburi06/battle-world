@@ -26,7 +26,7 @@ in Last Water and optional in the sandbox. See MVP 2 for local language model co
 
 Verified a real Qwen run and tested invalid responses with stubs. This
 milestone supports a loopback endpoint with no direct paid API calls.
-Next up is bounded memory and communication.
+Sandbox memory and communication are covered below.
 
 - [x] Provide a server-side configurable model adapter. Keep credentials in
   environment variables. Keep the simulation usable without credentials.
@@ -61,11 +61,24 @@ Next up is bounded memory and communication.
 Sandbox decisions depend on inference speed. Use the fixed trial for
 comparisons. Multi-seed benchmarking remains in MVP 4.
 
-## 3 · Memory and communication
+## 3 · Memory and communication · complete in the sandbox
 
-- [ ] Add bounded, timestamped memories of visited water and depleted food.
-- [ ] Support nearby requests for help, location sharing and trust changes
-  after aid. Test stale information and prevent access to hidden facts.
+[Field journal](src/battle_world/memory.py) · [Tests](tests/test_memory.py)
+
+- [x] Remember up to 16 observations per survivor, including visited banks,
+  visible food and depleted sites. Expire location notes after 240 ticks.
+- [x] Exchange first-hand reports with visible survivors within eight tiles.
+  Log nearby calls for help and up to eight messages per recipient.
+- [x] Track trust gained from successful aid. Feed trust and remembered
+  locations into Rules and local LLM choices. Check fresh evidence on arrival.
+- [x] Show personal notes, sources, messages and trust in the Inspector.
+  Test stale reports, out-of-range and hidden contacts, trust and reset.
+- [x] Add slower needs in the browser sandbox, longer exploration choices,
+  visible Rules fallback and controller restoration on socket reconnect.
+
+Reports are structured signals. Free-form dialogue and durable cross-session
+memory remain out of scope. Last Water retains its existing comparison
+conditions. Benchmark memory-enabled policies separately in MVP 4.
 
 ## 4 · Benchmarking
 

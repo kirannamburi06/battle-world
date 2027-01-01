@@ -42,6 +42,12 @@ export type Agent = {
   dead: boolean;
   thinking: string;
   goal: string;
+  journal: {
+    notes: { point: Position; tick: number; kind: string; source: string }[];
+    messages: string[];
+    trust: Record<string, number>;
+  };
+  fallback: string;
   policy: string;
   decision: string;
   gesture: string;
@@ -75,6 +81,7 @@ import { toScene } from "./coordinates";
 type Frame = Meta & {
   permanent_death: boolean;
   inference: Inference | null;
+  relaxed: boolean;
   auto_supply: boolean;
   minutes: number;
   notice: string;
@@ -187,6 +194,7 @@ function Session({
     [selected, zoom, offset, angle, atlas, follow, showVision, fogMode, cinema],
   );
   const [log, record] = useState<string[]>([]);
+  const selections = useRef(new Map<string, string>());
   const socket = useRef<WebSocket | null>(null),
     host = useRef<HTMLDivElement>(null),
     drag = useRef<number[]>([]);
@@ -215,6 +223,12 @@ function Session({
           (trial ? "&rescue=true" : ""),
       );
       socket.current = ws;
+      ws.onopen = () => {
+        if (done) return;
+        for (const choice of selections.current.values()) ws.send(choice);
+        if (selections.current.size)
+          record(["Reconnected · New world with your controller selections"]);
+      };
       let previous: Frame | undefined;
       ws.onmessage = (e) => {
         if (done) return;
@@ -276,6 +290,9 @@ function Session({
     };
   }, [seed]);
   function send(cmd: string) {
+    if (cmd === "reset") selections.current.clear();
+    if (cmd.startsWith("policy:"))
+      selections.current.set(cmd.split(",")[0], cmd);
     if (socket.current?.readyState === WebSocket.OPEN) socket.current.send(cmd);
   }
   function resize(z: number) {
@@ -850,6 +867,17 @@ function Session({
               Permanent death <b>{frame.permanent_death ? "ON" : "OFF"}</b>
             </button>
           )}
+          {frame && (
+            <button
+              className="supply"
+              disabled={!online}
+              onClick={() => send("toggle-pace")}
+              aria-pressed={frame.relaxed}
+              title="Changes hunger and thirst gain. Energy use is unchanged."
+            >
+              Hunger & thirst <b>{frame.relaxed ? "½ SPEED" : "NORMAL"}</b>
+            </button>
+          )}
           {frame?.agents.map((a, i) => (
             <Fragment key={a.id}>
               <button
@@ -872,7 +900,12 @@ function Session({
                     </div>
                   ) : (
                     <>
-                      <div>{a.thinking || a.goal || a.task}</div>
+                      <div>
+                        {a.policy === "LLM" &&
+                          !a.dead &&
+                          (a.fallback ? "Rules fallback · " : "LLM · ")}
+                        {a.thinking || a.goal || a.task}
+                      </div>
                       {(!a.inventory.items.ration.count ||
                         !a.inventory.items.water.count) && (
                         <div className="needWarning">
