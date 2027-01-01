@@ -1,0 +1,1317 @@
+{
+  "scenario": "Last Water",
+  "seed": 731,
+  "runtime": "llama.cpp b13852",
+  "quantization": "Q4_K_M",
+  "summary": {
+    "policy": "LLM",
+    "duration": 90,
+    "finished": true,
+    "alive": 5,
+    "active": 5,
+    "hp": 328,
+    "drinks": 49,
+    "gathered": 0,
+    "aid": 0
+  },
+  "decisions": [
+    {
+      "tick": 1,
+      "name": "Nova",
+      "action": "approach Atlas to give water (243,256)",
+      "source": "LLM",
+      "reason": "to provide water to Atlas",
+      "ms": 2406,
+      "tokens": 343,
+      "outcome": "Walk to 243, 256"
+    },
+    {
+      "tick": 1,
+      "name": "Echo",
+      "action": "go to water (264,261)",
+      "source": "LLM",
+      "reason": "to replenish energy and food",
+      "ms": 1828,
+      "tokens": 306,
+      "outcome": "Walk to 264, 261"
+    },
+    {
+      "tick": 1,
+      "name": "Raven",
+      "action": "go to water (244,253)",
+      "source": "LLM",
+      "reason": "to replenish water for hunger",
+      "ms": 1859,
+      "tokens": 322,
+      "outcome": "Walk to 244, 253"
+    },
+    {
+      "tick": 1,
+      "name": "Orion",
+      "action": "go to water (275,274)",
+      "source": "LLM",
+      "reason": "immediate aid to a fallen ally if safe",
+      "ms": 1985,
+      "tokens": 310,
+      "outcome": "Walk to 275, 274"
+    },
+    {
+      "tick": 1,
+      "name": "Sage",
+      "action": "go to water (275,274)",
+      "source": "LLM",
+      "reason": "to replenish energy and food",
+      "ms": 1953,
+      "tokens": 321,
+      "outcome": "Walk to 275, 274"
+    },
+    {
+      "tick": 6,
+      "name": "Nova",
+      "action": "go to food (240,254)",
+      "source": "LLM",
+      "reason": "go to food to replenish energy",
+      "ms": 2000,
+      "tokens": 336,
+      "outcome": "Walk to 240, 254"
+    },
+    {
+      "tick": 10,
+      "name": "Nova",
+      "action": "drink bottle",
+      "source": "LLM",
+      "reason": "to replenish energy and drink water",
+      "ms": 1718,
+      "tokens": 305,
+      "outcome": "Water × 0 left"
+    },
+    {
+      "tick": 10,
+      "name": "Echo",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "reduces hunger and thirst",
+      "ms": 1547,
+      "tokens": 301,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 10,
+      "name": "Orion",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "reduces hunger and thirst",
+      "ms": 1703,
+      "tokens": 317,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 11,
+      "name": "Nova",
+      "action": "go to water (242,251)",
+      "source": "LLM",
+      "reason": "to replenish water",
+      "ms": 1875,
+      "tokens": 307,
+      "outcome": "Walk to 242, 251"
+    },
+    {
+      "tick": 11,
+      "name": "Echo",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "lower thirst",
+      "ms": 1735,
+      "tokens": 297,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 11,
+      "name": "Orion",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "reduces hunger and thirst",
+      "ms": 2000,
+      "tokens": 317,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 12,
+      "name": "Echo",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "reduces hunger and thirst",
+      "ms": 1484,
+      "tokens": 300,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 12,
+      "name": "Orion",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "to replenish energy and health",
+      "ms": 1734,
+      "tokens": 316,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 13,
+      "name": "Echo",
+      "action": "go to food (261,250)",
+      "source": "LLM",
+      "reason": "eat to lower hunger",
+      "ms": 2141,
+      "tokens": 304,
+      "outcome": "Walk to 261, 250"
+    },
+    {
+      "tick": 13,
+      "name": "Orion",
+      "action": "go to food (285,278)",
+      "source": "LLM",
+      "reason": "To find food to eat",
+      "ms": 2422,
+      "tokens": 318,
+      "outcome": "Walk to 285, 278"
+    },
+    {
+      "tick": 15,
+      "name": "Nova",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "to replenish energy and health",
+      "ms": 2296,
+      "tokens": 315,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 16,
+      "name": "Nova",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "to replenish energy and health",
+      "ms": 2313,
+      "tokens": 315,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 17,
+      "name": "Nova",
+      "action": "go to food (240,254)",
+      "source": "LLM",
+      "reason": "eat to replenish hunger",
+      "ms": 2297,
+      "tokens": 317,
+      "outcome": "Walk to 240, 254"
+    },
+    {
+      "tick": 21,
+      "name": "Nova",
+      "action": "go to water (242,251)",
+      "source": "LLM",
+      "reason": "to replenish water",
+      "ms": 2156,
+      "tokens": 319,
+      "outcome": "Walk to 242, 251"
+    },
+    {
+      "tick": 21,
+      "name": "Raven",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "to replenish energy and health",
+      "ms": 2016,
+      "tokens": 313,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 21,
+      "name": "Sage",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "serves as immediate aid to a fallen ally if safe",
+      "ms": 2031,
+      "tokens": 307,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 22,
+      "name": "Raven",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "lower thirst",
+      "ms": 1796,
+      "tokens": 307,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 22,
+      "name": "Sage",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "serves as immediate aid to a fallen ally",
+      "ms": 2110,
+      "tokens": 306,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 23,
+      "name": "Raven",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "to replenish energy and health",
+      "ms": 1969,
+      "tokens": 313,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 23,
+      "name": "Sage",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "lower thirst",
+      "ms": 1921,
+      "tokens": 304,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 24,
+      "name": "Raven",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "to replenish energy and health",
+      "ms": 2641,
+      "tokens": 313,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 24,
+      "name": "Sage",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "serves as immediate aid to a fallen ally",
+      "ms": 2453,
+      "tokens": 311,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 25,
+      "name": "Nova",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "to replenish energy and health",
+      "ms": 2375,
+      "tokens": 315,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 25,
+      "name": "Raven",
+      "action": "go to food (240,254)",
+      "source": "LLM",
+      "reason": "eat to replenish hunger",
+      "ms": 2687,
+      "tokens": 316,
+      "outcome": "Walk to 240, 254"
+    },
+    {
+      "tick": 25,
+      "name": "Orion",
+      "action": "go to water (279,282)",
+      "source": "LLM",
+      "reason": "to replenish water",
+      "ms": 2578,
+      "tokens": 307,
+      "outcome": "Walk to 279, 282"
+    },
+    {
+      "tick": 25,
+      "name": "Sage",
+      "action": "go to food (287,268)",
+      "source": "LLM",
+      "reason": "eat to lower hunger",
+      "ms": 2719,
+      "tokens": 313,
+      "outcome": "Walk to 287, 268"
+    },
+    {
+      "tick": 26,
+      "name": "Nova",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "to replenish energy and health",
+      "ms": 3328,
+      "tokens": 315,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 26,
+      "name": "Echo",
+      "action": "go to water (258,252)",
+      "source": "LLM",
+      "reason": "to replenish water",
+      "ms": 3766,
+      "tokens": 319,
+      "outcome": "Walk to 258, 252"
+    },
+    {
+      "tick": 27,
+      "name": "Nova",
+      "action": "go to food (240,254)",
+      "source": "LLM",
+      "reason": "eat to lower hunger",
+      "ms": 3781,
+      "tokens": 316,
+      "outcome": "Walk to 240, 254"
+    },
+    {
+      "tick": 30,
+      "name": "Echo",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "lower thirst",
+      "ms": 3360,
+      "tokens": 308,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 30,
+      "name": "Raven",
+      "action": "go to water (242,251)",
+      "source": "LLM",
+      "reason": "to replenish water",
+      "ms": 3469,
+      "tokens": 319,
+      "outcome": "Walk to 242, 251"
+    },
+    {
+      "tick": 31,
+      "name": "Nova",
+      "action": "go to water (242,251)",
+      "source": "LLM",
+      "reason": "to replenish water",
+      "ms": 3390,
+      "tokens": 328,
+      "outcome": "Walk to 242, 251"
+    },
+    {
+      "tick": 31,
+      "name": "Echo",
+      "action": "go to food (261,250)",
+      "source": "LLM",
+      "reason": "eat to replenish energy",
+      "ms": 3906,
+      "tokens": 317,
+      "outcome": "Walk to 261, 250"
+    },
+    {
+      "tick": 33,
+      "name": "Orion",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "lower thirst",
+      "ms": 3157,
+      "tokens": 298,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 34,
+      "name": "Nova",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "to replenish energy and health",
+      "ms": 3453,
+      "tokens": 315,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 34,
+      "name": "Raven",
+      "action": "go to water (243,252)",
+      "source": "LLM",
+      "reason": "to replenish water",
+      "ms": 4062,
+      "tokens": 328,
+      "outcome": "Walk to 243, 252"
+    },
+    {
+      "tick": 34,
+      "name": "Orion",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "To replenish energy and restore the ally's health.",
+      "ms": 2563,
+      "tokens": 306,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 35,
+      "name": "Nova",
+      "action": "go to food (240,254)",
+      "source": "LLM",
+      "reason": "eat to replenish energy",
+      "ms": 4000,
+      "tokens": 317,
+      "outcome": "Walk to 240, 254"
+    },
+    {
+      "tick": 35,
+      "name": "Echo",
+      "action": "go to water (258,252)",
+      "source": "LLM",
+      "reason": "to replenish water",
+      "ms": 3922,
+      "tokens": 319,
+      "outcome": "Walk to 258, 252"
+    },
+    {
+      "tick": 35,
+      "name": "Orion",
+      "action": "go to food (285,278)",
+      "source": "LLM",
+      "reason": "eat to lower hunger",
+      "ms": 4546,
+      "tokens": 305,
+      "outcome": "Walk to 285, 278"
+    },
+    {
+      "tick": 36,
+      "name": "Raven",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "to replenish energy and health",
+      "ms": 3047,
+      "tokens": 315,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 37,
+      "name": "Raven",
+      "action": "go to food (240,254)",
+      "source": "LLM",
+      "reason": "eat to replenish hunger",
+      "ms": 3781,
+      "tokens": 317,
+      "outcome": "Walk to 240, 254"
+    },
+    {
+      "tick": 39,
+      "name": "Echo",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "reduces hunger and thirst",
+      "ms": 3500,
+      "tokens": 312,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 40,
+      "name": "Nova",
+      "action": "go to water (242,251)",
+      "source": "LLM",
+      "reason": "to replenish water and energy",
+      "ms": 4062,
+      "tokens": 322,
+      "outcome": "Walk to 242, 251"
+    },
+    {
+      "tick": 40,
+      "name": "Echo",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "reduces hunger and thirst",
+      "ms": 3532,
+      "tokens": 315,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 40,
+      "name": "Raven",
+      "action": "go to water (243,252)",
+      "source": "LLM",
+      "reason": "To replenish water and energy for immediate aid.",
+      "ms": 2938,
+      "tokens": 337,
+      "outcome": "Walk to 243, 252"
+    },
+    {
+      "tick": 40,
+      "name": "Sage",
+      "action": "go to water (277,277)",
+      "source": "LLM",
+      "reason": "to replenish water",
+      "ms": 2203,
+      "tokens": 310,
+      "outcome": "Walk to 277, 277"
+    },
+    {
+      "tick": 41,
+      "name": "Echo",
+      "action": "go to food (261,250)",
+      "source": "LLM",
+      "reason": "eat to replenish energy",
+      "ms": 2765,
+      "tokens": 317,
+      "outcome": "Walk to 261, 250"
+    },
+    {
+      "tick": 43,
+      "name": "Raven",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "to replenish energy and health",
+      "ms": 2422,
+      "tokens": 315,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 43,
+      "name": "Orion",
+      "action": "go to water (279,282)",
+      "source": "LLM",
+      "reason": "to replenish water",
+      "ms": 2547,
+      "tokens": 308,
+      "outcome": "Walk to 279, 282"
+    },
+    {
+      "tick": 44,
+      "name": "Raven",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "lower thirst",
+      "ms": 2375,
+      "tokens": 308,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 45,
+      "name": "Nova",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "to replenish energy and health",
+      "ms": 2563,
+      "tokens": 316,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 45,
+      "name": "Echo",
+      "action": "go to water (258,252)",
+      "source": "LLM",
+      "reason": "to replenish water",
+      "ms": 2735,
+      "tokens": 319,
+      "outcome": "Walk to 258, 252"
+    },
+    {
+      "tick": 45,
+      "name": "Raven",
+      "action": "go to food (240,254)",
+      "source": "LLM",
+      "reason": "To replenish energy and food supplies.",
+      "ms": 2828,
+      "tokens": 323,
+      "outcome": "Walk to 240, 254"
+    },
+    {
+      "tick": 46,
+      "name": "Nova",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "lower thirst",
+      "ms": 2062,
+      "tokens": 309,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 47,
+      "name": "Nova",
+      "action": "go to food (240,254)",
+      "source": "LLM",
+      "reason": "eat to replenish hunger",
+      "ms": 2828,
+      "tokens": 318,
+      "outcome": "Walk to 240, 254"
+    },
+    {
+      "tick": 49,
+      "name": "Echo",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "reduces hunger and thirst",
+      "ms": 2407,
+      "tokens": 310,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 49,
+      "name": "Raven",
+      "action": "go to water (242,251)",
+      "source": "LLM",
+      "reason": "to replenish water",
+      "ms": 2328,
+      "tokens": 317,
+      "outcome": "Walk to 242, 251"
+    },
+    {
+      "tick": 50,
+      "name": "Echo",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "immediate aid to a fallen ally if safe",
+      "ms": 2250,
+      "tokens": 316,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 51,
+      "name": "Echo",
+      "action": "go to food (261,250)",
+      "source": "LLM",
+      "reason": "To find food to eat",
+      "ms": 2422,
+      "tokens": 318,
+      "outcome": "Walk to 261, 250"
+    },
+    {
+      "tick": 51,
+      "name": "Orion",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "To replenish energy and restore the ally's health.",
+      "ms": 2172,
+      "tokens": 304,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 52,
+      "name": "Nova",
+      "action": "go to water (242,251)",
+      "source": "LLM",
+      "reason": "to replenish water and energy",
+      "ms": 2296,
+      "tokens": 322,
+      "outcome": "Walk to 242, 251"
+    },
+    {
+      "tick": 52,
+      "name": "Orion",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "To replenish energy and restore the ally's health.",
+      "ms": 2032,
+      "tokens": 304,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 53,
+      "name": "Orion",
+      "action": "go to food (285,278)",
+      "source": "LLM",
+      "reason": "eat to lower hunger",
+      "ms": 2297,
+      "tokens": 303,
+      "outcome": "Walk to 285, 278"
+    },
+    {
+      "tick": 54,
+      "name": "Raven",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "to replenish energy and health",
+      "ms": 2109,
+      "tokens": 313,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 55,
+      "name": "Echo",
+      "action": "go to water (258,252)",
+      "source": "LLM",
+      "reason": "to replenish water",
+      "ms": 2422,
+      "tokens": 317,
+      "outcome": "Walk to 258, 252"
+    },
+    {
+      "tick": 55,
+      "name": "Raven",
+      "action": "go to food (240,254)",
+      "source": "LLM",
+      "reason": "eat to replenish hunger",
+      "ms": 2344,
+      "tokens": 315,
+      "outcome": "Walk to 240, 254"
+    },
+    {
+      "tick": 56,
+      "name": "Nova",
+      "action": "go to water (241,250)",
+      "source": "LLM",
+      "reason": "to replenish water for hunger",
+      "ms": 2484,
+      "tokens": 331,
+      "outcome": "Walk to 241, 250"
+    },
+    {
+      "tick": 57,
+      "name": "Nova",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "to replenish energy and health",
+      "ms": 2406,
+      "tokens": 316,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 58,
+      "name": "Nova",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "to replenish energy and health",
+      "ms": 2125,
+      "tokens": 316,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 58,
+      "name": "Sage",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "saves energy and restores hunger",
+      "ms": 2016,
+      "tokens": 302,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 59,
+      "name": "Nova",
+      "action": "go to food (240,254)",
+      "source": "LLM",
+      "reason": "to replenish energy and food",
+      "ms": 2531,
+      "tokens": 322,
+      "outcome": "Walk to 240, 254"
+    },
+    {
+      "tick": 59,
+      "name": "Echo",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "to replenish energy and health",
+      "ms": 2219,
+      "tokens": 313,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 59,
+      "name": "Sage",
+      "action": "go to food (285,278)",
+      "source": "LLM",
+      "reason": "eat to lower hunger",
+      "ms": 2266,
+      "tokens": 305,
+      "outcome": "No walkable route to that location"
+    },
+    {
+      "tick": 60,
+      "name": "Echo",
+      "action": "go to food (261,250)",
+      "source": "LLM",
+      "reason": "eat to replenish hunger",
+      "ms": 2312,
+      "tokens": 318,
+      "outcome": "Walk to 261, 250"
+    },
+    {
+      "tick": 60,
+      "name": "Sage",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "saves energy and restores hunger",
+      "ms": 1953,
+      "tokens": 301,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 61,
+      "name": "Orion",
+      "action": "go to water (279,282)",
+      "source": "LLM",
+      "reason": "to replenish water",
+      "ms": 2094,
+      "tokens": 306,
+      "outcome": "Walk to 279, 282"
+    },
+    {
+      "tick": 61,
+      "name": "Sage",
+      "action": "go to food (287,268)",
+      "source": "LLM",
+      "reason": "eat to lower hunger",
+      "ms": 2328,
+      "tokens": 305,
+      "outcome": "Walk to 287, 268"
+    },
+    {
+      "tick": 63,
+      "name": "Nova",
+      "action": "go to water (241,250)",
+      "source": "LLM",
+      "reason": "to replenish water",
+      "ms": 2406,
+      "tokens": 329,
+      "outcome": "Walk to 241, 250"
+    },
+    {
+      "tick": 64,
+      "name": "Echo",
+      "action": "go to water (258,252)",
+      "source": "LLM",
+      "reason": "to replenish water",
+      "ms": 2172,
+      "tokens": 317,
+      "outcome": "Walk to 258, 252"
+    },
+    {
+      "tick": 64,
+      "name": "Raven",
+      "action": "go to water (242,251)",
+      "source": "LLM",
+      "reason": "to replenish water",
+      "ms": 2297,
+      "tokens": 305,
+      "outcome": "Walk to 242, 251"
+    },
+    {
+      "tick": 66,
+      "name": "Nova",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "reduces hunger and thirst",
+      "ms": 2031,
+      "tokens": 316,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 67,
+      "name": "Nova",
+      "action": "go to food (240,254)",
+      "source": "LLM",
+      "reason": "eat to replenish hunger",
+      "ms": 2454,
+      "tokens": 318,
+      "outcome": "Walk to 240, 254"
+    },
+    {
+      "tick": 70,
+      "name": "Echo",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "reduces hunger and thirst",
+      "ms": 2203,
+      "tokens": 310,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 71,
+      "name": "Echo",
+      "action": "go to food (261,250)",
+      "source": "LLM",
+      "reason": "To find a food source before using it.",
+      "ms": 2500,
+      "tokens": 322,
+      "outcome": "Walk to 261, 250"
+    },
+    {
+      "tick": 72,
+      "name": "Orion",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "To replenish energy and restore the ally's health.",
+      "ms": 2062,
+      "tokens": 305,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 73,
+      "name": "Raven",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "to replenish energy and health",
+      "ms": 2047,
+      "tokens": 312,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 73,
+      "name": "Orion",
+      "action": "go to food (285,278)",
+      "source": "LLM",
+      "reason": "To find food to eat",
+      "ms": 2203,
+      "tokens": 304,
+      "outcome": "Walk to 285, 278"
+    },
+    {
+      "tick": 74,
+      "name": "Nova",
+      "action": "go to water (243,252)",
+      "source": "LLM",
+      "reason": "to replenish water",
+      "ms": 2187,
+      "tokens": 320,
+      "outcome": "Walk to 243, 252"
+    },
+    {
+      "tick": 74,
+      "name": "Raven",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "to replenish energy and health",
+      "ms": 2157,
+      "tokens": 312,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 75,
+      "name": "Raven",
+      "action": "go to food (240,259)",
+      "source": "LLM",
+      "reason": "eat to replenish energy",
+      "ms": 2218,
+      "tokens": 321,
+      "outcome": "Walk to 240, 259"
+    },
+    {
+      "tick": 79,
+      "name": "Echo",
+      "action": "go to water (258,252)",
+      "source": "LLM",
+      "reason": "to replenish water",
+      "ms": 2157,
+      "tokens": 317,
+      "outcome": "Walk to 258, 252"
+    },
+    {
+      "tick": 83,
+      "name": "Nova",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "to replenish energy and health",
+      "ms": 2046,
+      "tokens": 316,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 84,
+      "name": "Nova",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "lower thirst",
+      "ms": 1860,
+      "tokens": 310,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 85,
+      "name": "Nova",
+      "action": "go to food (240,254)",
+      "source": "LLM",
+      "reason": "eat to lower hunger",
+      "ms": 2063,
+      "tokens": 318,
+      "outcome": "No walkable route to that location"
+    },
+    {
+      "tick": 86,
+      "name": "Nova",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "lower thirst",
+      "ms": 2047,
+      "tokens": 310,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 87,
+      "name": "Nova",
+      "action": "go to food (240,254)",
+      "source": "LLM",
+      "reason": "eat to lower hunger",
+      "ms": 4219,
+      "tokens": 318,
+      "outcome": "No walkable route to that location"
+    },
+    {
+      "tick": 87,
+      "name": "Echo",
+      "action": "go to food (261,250)",
+      "source": "LLM",
+      "reason": "eat to replenish hunger",
+      "ms": 3890,
+      "tokens": 318,
+      "outcome": "Walk to 261, 250"
+    },
+    {
+      "tick": 88,
+      "name": "Nova",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "lower thirst",
+      "ms": 3578,
+      "tokens": 310,
+      "outcome": "Drank from the bank"
+    },
+    {
+      "tick": 89,
+      "name": "Nova",
+      "action": "go to food (240,254)",
+      "source": "LLM",
+      "reason": "eat to lower hunger",
+      "ms": 3828,
+      "tokens": 318,
+      "outcome": "No walkable route to that location"
+    },
+    {
+      "tick": 89,
+      "name": "Orion",
+      "action": "go to water (279,282)",
+      "source": "LLM",
+      "reason": "to replenish water",
+      "ms": 1766,
+      "tokens": 306,
+      "outcome": "Walk to 279, 282"
+    },
+    {
+      "tick": 90,
+      "name": "Nova",
+      "action": "drink freshwater",
+      "source": "LLM",
+      "reason": "lower thirst",
+      "ms": 1625,
+      "tokens": 310,
+      "outcome": "Drank from the bank"
+    }
+  ],
+  "metrics": {
+    "model": "qwen2.5-0.5b",
+    "limit": 120,
+    "calls": 108,
+    "accepted": 108,
+    "invalid": 0,
+    "tokens": 33898,
+    "unreported": 0,
+    "fallbacks": 0,
+    "blocked": "",
+    "latency_ms": 271468
+  },
+  "events": [
+    {
+      "tick": 9,
+      "message": "Atlas died"
+    },
+    {
+      "tick": 10,
+      "message": "Nova used a bottle"
+    },
+    {
+      "tick": 10,
+      "message": "Echo drank at the bank"
+    },
+    {
+      "tick": 10,
+      "message": "Orion drank at the bank"
+    },
+    {
+      "tick": 11,
+      "message": "Echo drank at the bank"
+    },
+    {
+      "tick": 11,
+      "message": "Orion drank at the bank"
+    },
+    {
+      "tick": 12,
+      "message": "Echo drank at the bank"
+    },
+    {
+      "tick": 12,
+      "message": "Orion drank at the bank"
+    },
+    {
+      "tick": 15,
+      "message": "Nova drank at the bank"
+    },
+    {
+      "tick": 16,
+      "message": "Nova drank at the bank"
+    },
+    {
+      "tick": 21,
+      "message": "Raven drank at the bank"
+    },
+    {
+      "tick": 21,
+      "message": "Sage drank at the bank"
+    },
+    {
+      "tick": 22,
+      "message": "Raven drank at the bank"
+    },
+    {
+      "tick": 22,
+      "message": "Sage drank at the bank"
+    },
+    {
+      "tick": 23,
+      "message": "Raven drank at the bank"
+    },
+    {
+      "tick": 23,
+      "message": "Sage drank at the bank"
+    },
+    {
+      "tick": 24,
+      "message": "Raven drank at the bank"
+    },
+    {
+      "tick": 24,
+      "message": "Sage drank at the bank"
+    },
+    {
+      "tick": 25,
+      "message": "Nova drank at the bank"
+    },
+    {
+      "tick": 26,
+      "message": "Nova drank at the bank"
+    },
+    {
+      "tick": 30,
+      "message": "Echo drank at the bank"
+    },
+    {
+      "tick": 33,
+      "message": "Orion drank at the bank"
+    },
+    {
+      "tick": 34,
+      "message": "Nova drank at the bank"
+    },
+    {
+      "tick": 34,
+      "message": "Orion drank at the bank"
+    },
+    {
+      "tick": 36,
+      "message": "Raven drank at the bank"
+    },
+    {
+      "tick": 39,
+      "message": "Echo drank at the bank"
+    },
+    {
+      "tick": 40,
+      "message": "Echo drank at the bank"
+    },
+    {
+      "tick": 43,
+      "message": "Raven drank at the bank"
+    },
+    {
+      "tick": 44,
+      "message": "Raven drank at the bank"
+    },
+    {
+      "tick": 45,
+      "message": "Nova drank at the bank"
+    },
+    {
+      "tick": 46,
+      "message": "Nova drank at the bank"
+    },
+    {
+      "tick": 49,
+      "message": "Echo drank at the bank"
+    },
+    {
+      "tick": 50,
+      "message": "Echo drank at the bank"
+    },
+    {
+      "tick": 51,
+      "message": "Orion drank at the bank"
+    },
+    {
+      "tick": 52,
+      "message": "Orion drank at the bank"
+    },
+    {
+      "tick": 54,
+      "message": "Raven drank at the bank"
+    },
+    {
+      "tick": 57,
+      "message": "Nova drank at the bank"
+    },
+    {
+      "tick": 58,
+      "message": "Nova drank at the bank"
+    },
+    {
+      "tick": 58,
+      "message": "Sage drank at the bank"
+    },
+    {
+      "tick": 59,
+      "message": "Echo drank at the bank"
+    },
+    {
+      "tick": 60,
+      "message": "Sage drank at the bank"
+    },
+    {
+      "tick": 66,
+      "message": "Nova drank at the bank"
+    },
+    {
+      "tick": 70,
+      "message": "Echo drank at the bank"
+    },
+    {
+      "tick": 72,
+      "message": "Orion drank at the bank"
+    },
+    {
+      "tick": 73,
+      "message": "Raven drank at the bank"
+    },
+    {
+      "tick": 74,
+      "message": "Raven drank at the bank"
+    },
+    {
+      "tick": 83,
+      "message": "Nova drank at the bank"
+    },
+    {
+      "tick": 84,
+      "message": "Nova drank at the bank"
+    },
+    {
+      "tick": 86,
+      "message": "Nova drank at the bank"
+    },
+    {
+      "tick": 88,
+      "message": "Nova drank at the bank"
+    },
+    {
+      "tick": 90,
+      "message": "Nova drank at the bank"
+    }
+  ]
+}
